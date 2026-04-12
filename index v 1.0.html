@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,389 +9,905 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+    rel="stylesheet" />
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --bg: #020209; --surface: #0a0a1e; --surface2: #10102a;
-      --border: #1a1a3e; --primary: #00ff88; --primary-dim: rgba(0,255,136,0.1);
-      --cyan: #00d4ff; --amber: #ffbe00; --red: #ff3355;
-      --text: #d0d8ff; --muted: #4a5080;
-      --font-h: 'Orbitron', monospace; --font-m: 'Space Mono', monospace;
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
+
+    :root {
+      --bg: #020209;
+      --surface: #0a0a1e;
+      --surface2: #10102a;
+      --border: #1a1a3e;
+      --primary: #00ff88;
+      --primary-dim: rgba(0, 255, 136, 0.1);
+      --cyan: #00d4ff;
+      --amber: #ffbe00;
+      --red: #ff3355;
+      --text: #d0d8ff;
+      --muted: #4a5080;
+      --font-h: 'Orbitron', monospace;
+      --font-m: 'Space Mono', monospace;
+    }
+
     body {
-      background: var(--bg); color: var(--text); font-family: var(--font-m);
-      font-size: 13px; min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-m);
+      font-size: 13px;
+      min-height: 100vh;
       background-image:
-        linear-gradient(rgba(0,255,136,0.015) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0,255,136,0.015) 1px, transparent 1px);
+        linear-gradient(rgba(0, 255, 136, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 136, 0.015) 1px, transparent 1px);
       background-size: 40px 40px;
     }
+
     .header {
-      border-bottom: 1px solid var(--border); padding: 0 32px;
-      display: flex; align-items: center; justify-content: space-between;
-      height: 64px; background: rgba(2,2,9,0.96);
-      position: sticky; top: 0; z-index: 100; backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      background: rgba(2, 2, 9, 0.96);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
     }
-    .logo { font-family: var(--font-h); font-size: 15px; font-weight: 900; color: var(--primary); letter-spacing: 3px; text-shadow: 0 0 24px rgba(0,255,136,0.45); }
-    .logo span { color: var(--cyan); }
-    .nav { display: flex; gap: 2px; }
+
+    .logo {
+      font-family: var(--font-h);
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--primary);
+      letter-spacing: 3px;
+      text-shadow: 0 0 24px rgba(0, 255, 136, 0.45);
+    }
+
+    .logo span {
+      color: var(--cyan);
+    }
+
+    .nav {
+      display: flex;
+      gap: 2px;
+    }
+
     .nav-btn {
-      background: none; border: 1px solid transparent; color: var(--muted);
-      font-family: var(--font-m); font-size: 11px; padding: 6px 14px;
-      cursor: pointer; border-radius: 4px; letter-spacing: 1px;
-      text-transform: uppercase; transition: all 0.2s;
+      background: none;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: var(--font-m);
+      font-size: 11px;
+      padding: 6px 14px;
+      cursor: pointer;
+      border-radius: 4px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: all 0.2s;
     }
-    .nav-btn:hover { color: var(--text); border-color: var(--border); }
-    .nav-btn.active { color: var(--primary); border-color: var(--primary); background: var(--primary-dim); }
-    .nav-right { display: flex; align-items: center; gap: 10px; }
-    .team-badge { font-size: 11px; color: var(--cyan); border: 1px solid rgba(0,212,255,0.4); padding: 4px 10px; border-radius: 20px; letter-spacing: 1px; }
-    .live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--primary); letter-spacing: 2px; }
-    .live-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: blink 1.5s ease-in-out infinite; }
-    @keyframes blink { 0%,100% { opacity:1; box-shadow: 0 0 8px var(--primary); } 50% { opacity: 0.2; box-shadow: none; } }
-    .main { max-width: 1120px; margin: 0 auto; padding: 32px; }
-    .section-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px; }
-    .section-title { font-family: var(--font-h); font-size: 18px; font-weight: 700; letter-spacing: 2px; }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+
+    .nav-btn:hover {
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      border-color: var(--primary);
+      background: var(--primary-dim);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .team-badge {
+      font-size: 11px;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      padding: 4px 10px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+
+    .live-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--primary);
+      letter-spacing: 2px;
+    }
+
+    .live-dot::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: blink 1.5s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 8px var(--primary);
+      }
+
+      50% {
+        opacity: 0.2;
+        box-shadow: none;
+      }
+    }
+
+    .main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .section-title {
+      font-family: var(--font-h);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+
     .input {
-      width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
-      color: var(--text); font-family: var(--font-m); font-size: 13px; padding: 10px 14px;
-      outline: none; transition: border-color 0.2s;
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: var(--font-m);
+      font-size: 13px;
+      padding: 10px 14px;
+      outline: none;
+      transition: border-color 0.2s;
     }
-    .input:focus { border-color: var(--primary); }
-    .input-error { border-color: var(--red) !important; }
-    .textarea { resize: vertical; min-height: 120px; }
-    label { display: block; font-size: 10px; color: var(--muted); letter-spacing: 1.5px; margin-bottom: 6px; text-transform: uppercase; }
-    .form-group { margin-bottom: 16px; }
-    .btn { font-family: var(--font-m); font-size: 11px; letter-spacing: 1px; padding: 10px 20px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; text-transform: uppercase; }
-    .btn-primary { background: var(--primary); color: #020209; font-weight: 700; }
-    .btn-primary:hover { background: #00cc70; box-shadow: 0 0 24px rgba(0,255,136,0.3); }
-    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
-    .btn-secondary { background: transparent; color: var(--text); border-color: var(--border); }
-    .btn-secondary:hover { border-color: var(--muted); }
-    .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-danger { background: transparent; color: var(--red); border-color: rgba(255,51,85,0.4); }
-    .btn-danger:hover { background: rgba(255,51,85,0.08); border-color: var(--red); }
-    .btn-amber { background: transparent; color: var(--amber); border-color: rgba(255,190,0,0.4); }
-    .btn-amber:hover { background: rgba(255,190,0,0.08); border-color: var(--amber); }
-    .btn-sm { padding: 5px 12px; font-size: 10px; }
-    .alert { padding: 12px 16px; border-radius: 4px; font-size: 12px; margin-bottom: 16px; border-left: 3px solid; line-height: 1.6; }
-    .alert-success { background: rgba(0,255,136,0.07); border-color: var(--primary); color: var(--primary); }
-    .alert-error { background: rgba(255,51,85,0.07); border-color: var(--red); color: var(--red); }
-    .alert-info { background: rgba(0,212,255,0.07); border-color: var(--cyan); color: var(--cyan); }
-    .alert-warning { background: rgba(255,190,0,0.07); border-color: var(--amber); color: var(--amber); }
-    .lb-table { width: 100%; border-collapse: collapse; }
-    .lb-table th { text-align: left; padding: 10px 18px; font-size: 10px; letter-spacing: 2px; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 400; }
-    .lb-table td { padding: 14px 18px; border-bottom: 1px solid rgba(26,26,62,0.5); transition: background 0.2s; }
-    .lb-table tr:hover td { background: rgba(10,10,30,0.8); }
-    .lb-table tr:last-child td { border-bottom: none; }
-    .rank { font-family: var(--font-h); font-size: 13px; font-weight: 900; }
-    .r1 { color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.5); }
-    .r2 { color: #b8b8b8; }
-    .r3 { color: #cd8a3a; }
-    .rN { color: var(--muted); }
-    .score-val { font-family: var(--font-h); font-size: 17px; color: var(--primary); font-weight: 700; }
-    .podium { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 12px; margin-bottom: 28px; align-items: end; }
-    .p-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; text-align: center; }
-    .p-card.p1 { border-color: rgba(255,215,0,0.5); background: rgba(255,215,0,0.04); }
-    .p-card.p2 { border-color: rgba(184,184,184,0.4); background: rgba(184,184,184,0.03); }
-    .p-card.p3 { border-color: rgba(205,138,58,0.4); background: rgba(205,138,58,0.03); }
-    .p-pos { font-family: var(--font-h); font-size: 26px; font-weight: 900; margin-bottom: 8px; }
-    .p1 .p-pos { color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5); }
-    .p2 .p-pos { color: #b8b8b8; }
-    .p3 .p-pos { color: #cd8a3a; }
-    .p-name { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
-    .p-id { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
-    .p-score { font-family: var(--font-h); font-size: 15px; color: var(--primary); }
-    .p-empty { color: var(--muted); font-size: 11px; padding: 10px 0; }
-    .frozen-banner { text-align: center; background: rgba(255,190,0,0.08); border: 1px solid var(--amber); color: var(--amber); padding: 10px; border-radius: 6px; font-size: 11px; letter-spacing: 2px; margin-bottom: 24px; font-family: var(--font-h); }
-    .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
-    .tab { padding: 10px 18px; font-size: 11px; letter-spacing: 1px; color: var(--muted); cursor: pointer; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; font-family: var(--font-m); transition: all 0.2s; text-transform: uppercase; }
-    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
-    .tab:hover:not(.active) { color: var(--text); }
-    .admin-table { width: 100%; border-collapse: collapse; }
-    .admin-table th { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; padding: 8px 14px; border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; text-transform: uppercase; }
-    .admin-table td { padding: 10px 14px; border-bottom: 1px solid rgba(26,26,62,0.4); font-size: 12px; }
-    .admin-table tr:last-child td { border-bottom: none; }
-    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; }
-    .stat-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; }
-    .stat-value { font-family: var(--font-h); font-size: 24px; font-weight: 700; }
-    .loading { display: flex; align-items: center; justify-content: center; padding: 80px; color: var(--muted); font-size: 11px; letter-spacing: 3px; }
-    pre { background: var(--bg); padding: 14px; border-radius: 4px; border: 1px solid var(--border); font-size: 12px; color: var(--text); overflow: auto; line-height: 1.6; }
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-    @keyframes newFlash { 0% { background: rgba(0,255,136,0.15); } 100% { background: transparent; } }
-    .new-score { animation: newFlash 2s ease-out; }
-    .new-tag { font-size: 9px; color: var(--primary); background: var(--primary-dim); padding: 2px 6px; border-radius: 10px; margin-left: 6px; letter-spacing: 1px; border: 1px solid rgba(0,255,136,0.3); }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    .input-error {
+      border-color: var(--red) !important;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+
+    label {
+      display: block;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      font-family: var(--font-m);
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #020209;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: #00cc70;
+      box-shadow: 0 0 24px rgba(0, 255, 136, 0.3);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--muted);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border-color: rgba(255, 51, 85, 0.4);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 51, 85, 0.08);
+      border-color: var(--red);
+    }
+
+    .btn-amber {
+      background: transparent;
+      color: var(--amber);
+      border-color: rgba(255, 190, 0, 0.4);
+    }
+
+    .btn-amber:hover {
+      background: rgba(255, 190, 0, 0.08);
+      border-color: var(--amber);
+    }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 10px;
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-bottom: 16px;
+      border-left: 3px solid;
+      line-height: 1.6;
+    }
+
+    .alert-success {
+      background: rgba(0, 255, 136, 0.07);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .alert-error {
+      background: rgba(255, 51, 85, 0.07);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .alert-info {
+      background: rgba(0, 212, 255, 0.07);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .alert-warning {
+      background: rgba(255, 190, 0, 0.07);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .lb-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .lb-table th {
+      text-align: left;
+      padding: 10px 18px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 400;
+    }
+
+    .lb-table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(26, 26, 62, 0.5);
+      transition: background 0.2s;
+    }
+
+    .lb-table tr:hover td {
+      background: rgba(10, 10, 30, 0.8);
+    }
+
+    .lb-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .rank {
+      font-family: var(--font-h);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .r1 {
+      color: #ffd700;
+      text-shadow: 0 0 12px rgba(255, 215, 0, 0.5);
+    }
+
+    .r2 {
+      color: #b8b8b8;
+    }
+
+    .r3 {
+      color: #cd8a3a;
+    }
+
+    .rN {
+      color: var(--muted);
+    }
+
+    .score-val {
+      font-family: var(--font-h);
+      font-size: 17px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .podium {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+      align-items: end;
+    }
+
+    .p-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .p-card.p1 {
+      border-color: rgba(255, 215, 0, 0.5);
+      background: rgba(255, 215, 0, 0.04);
+    }
+
+    .p-card.p2 {
+      border-color: rgba(184, 184, 184, 0.4);
+      background: rgba(184, 184, 184, 0.03);
+    }
+
+    .p-card.p3 {
+      border-color: rgba(205, 138, 58, 0.4);
+      background: rgba(205, 138, 58, 0.03);
+    }
+
+    .p-pos {
+      font-family: var(--font-h);
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .p1 .p-pos {
+      color: #ffd700;
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+    }
+
+    .p2 .p-pos {
+      color: #b8b8b8;
+    }
+
+    .p3 .p-pos {
+      color: #cd8a3a;
+    }
+
+    .p-name {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .p-id {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .p-score {
+      font-family: var(--font-h);
+      font-size: 15px;
+      color: var(--primary);
+    }
+
+    .p-empty {
+      color: var(--muted);
+      font-size: 11px;
+      padding: 10px 0;
+    }
+
+    .frozen-banner {
+      text-align: center;
+      background: rgba(255, 190, 0, 0.08);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      margin-bottom: 24px;
+      font-family: var(--font-h);
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .tab {
+      padding: 10px 18px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      cursor: pointer;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      background: none;
+      font-family: var(--font-m);
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab:hover:not(.active) {
+      color: var(--text);
+    }
+
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .admin-table th {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-weight: 400;
+      text-transform: uppercase;
+    }
+
+    .admin-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(26, 26, 62, 0.4);
+      font-size: 12px;
+    }
+
+    .admin-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .grid3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-family: var(--font-h);
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 80px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 3px;
+    }
+
+    pre {
+      background: var(--bg);
+      padding: 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+      overflow: auto;
+      line-height: 1.6;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    @keyframes newFlash {
+      0% {
+        background: rgba(0, 255, 136, 0.15);
+      }
+
+      100% {
+        background: transparent;
+      }
+    }
+
+    .new-score {
+      animation: newFlash 2s ease-out;
+    }
+
+    .new-tag {
+      font-size: 9px;
+      color: var(--primary);
+      background: var(--primary-dim);
+      padding: 2px 6px;
+      border-radius: 10px;
+      margin-left: 6px;
+      letter-spacing: 1px;
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+
     @media (max-width: 768px) {
-      .main { padding: 16px; } .header { padding: 0 16px; }
-      .podium { grid-template-columns: 1fr; } .grid2, .grid3 { grid-template-columns: 1fr; }
-      .logo { font-size: 11px; } .nav { display: none; }
+      .main {
+        padding: 16px;
+      }
+
+      .header {
+        padding: 0 16px;
+      }
+
+      .podium {
+        grid-template-columns: 1fr;
+      }
+
+      .grid2,
+      .grid3 {
+        grid-template-columns: 1fr;
+      }
+
+      .logo {
+        font-size: 11px;
+      }
+
+      .nav {
+        display: none;
+      }
     }
   </style>
 </head>
+
 <body>
-<div id="root"></div>
-<script type="text/babel">
+  <div id="root"></div>
+  <script type="text/babel">
 
-// ═══════════════════════════════════════════════════════════
-//  ⚙  CONFIGURATION — FILL THESE IN BEFORE DEPLOYING
-// ═══════════════════════════════════════════════════════════
-const SUPABASE_URL      = 'https://zzptxvdnxilvirfdkdnx.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6cHR4dmRueGlsdmlyZmRrZG54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MDcxNjIsImV4cCI6MjA5MDQ4MzE2Mn0.2JJ_Kp_ttvbNL70h_869uFfSYKJcuOsozZmo1oTBNLU';
-const ADMIN_PASSWORD    = 'ga-admin-2025';   // ← change this!
-const drADMIN_PASSWORD    = 'Dr.Ayman'; 
-// ═══════════════════════════════════════════════════════════
-//  CVRP PROBLEM INSTANCE  (seed=42, deterministic)
-//  100 customers | 5 vehicles | capacity 120
-// ═══════════════════════════════════════════════════════════
-function lcg(seed) {
-  let s = seed >>> 0;
-  return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
-}
-const rng = lcg(42);
-const DEPOT     = { id: 0, x: 50, y: 50, demand: 0 };
-const CUSTOMERS = Array.from({ length: 100 }, (_, i) => ({
-  id: i + 1,
-  x: parseFloat((rng() * 96 + 2).toFixed(2)),
-  y: parseFloat((rng() * 96 + 2).toFixed(2)),
-  demand: Math.floor(rng() * 10) + 1
-}));
-const ALL_NODES       = [DEPOT, ...CUSTOMERS];
-const VEHICLE_CAP     = 120;
-const NUM_VEHICLES    = 5;
-const TOTAL_DEMAND    = CUSTOMERS.reduce((s, c) => s + c.demand, 0);
-
-// ═══════════════════════════════════════════════════════════
-//  SCORING & VALIDATION
-// ═══════════════════════════════════════════════════════════
-const dist = (a, b) => Math.sqrt((a.x-b.x)**2 + (a.y-b.y)**2);
-
-function scoreRoutes(routes) {
-  return routes.reduce((tot, route) => {
-    if (!route.length) return tot;
-    let d = dist(DEPOT, ALL_NODES[route[0]]);
-    for (let i = 0; i < route.length - 1; i++) d += dist(ALL_NODES[route[i]], ALL_NODES[route[i+1]]);
-    d += dist(ALL_NODES[route[route.length-1]], DEPOT);
-    return tot + d;
-  }, 0);
-}
-
-function validateRoutes(routes) {
-  if (!Array.isArray(routes))          return 'Top-level value must be an array of routes';
-  if (routes.length === 0)             return 'No routes provided';
-  if (routes.length > NUM_VEHICLES)    return `Too many vehicles: got ${routes.length}, max ${NUM_VEHICLES}`;
-  const visited = new Set();
-  for (let v = 0; v < routes.length; v++) {
-    if (!Array.isArray(routes[v]))     return `Route ${v+1} is not an array`;
-    let cap = 0;
-    for (const id of routes[v]) {
-      if (!Number.isInteger(id) || id < 1 || id > 100)
-        return `Invalid customer ID "${id}" in route ${v+1}. IDs must be integers 1–100`;
-      if (visited.has(id)) return `Customer ${id} appears in multiple routes`;
-      visited.add(id); cap += ALL_NODES[id].demand;
+    // ═══════════════════════════════════════════════════════════
+    //  ⚙  CONFIGURATION — FILL THESE IN BEFORE DEPLOYING
+    // ═══════════════════════════════════════════════════════════
+    const SUPABASE_URL = 'https://zzptxvdnxilvirfdkdnx.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6cHR4dmRueGlsdmlyZmRrZG54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5MDcxNjIsImV4cCI6MjA5MDQ4MzE2Mn0.2JJ_Kp_ttvbNL70h_869uFfSYKJcuOsozZmo1oTBNLU';
+    const ADMIN_PASSWORD = 'ga-admin-2025';   // ← change this!
+    const drADMIN_PASSWORD = 'Dr.Ayman';
+    // ═══════════════════════════════════════════════════════════
+    //  CVRP PROBLEM INSTANCE  (seed=42, deterministic)
+    //  100 customers | 5 vehicles | capacity 120
+    // ═══════════════════════════════════════════════════════════
+    function lcg(seed) {
+      let s = seed >>> 0;
+      return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
     }
-    if (cap > VEHICLE_CAP)
-      return `Vehicle ${v+1} over capacity: demand=${cap}, limit=${VEHICLE_CAP}`;
-  }
-  if (visited.size !== 100) {
-    const missing = [];
-    for (let i = 1; i <= 100; i++) if (!visited.has(i)) missing.push(i);
-    return `${100 - visited.size} unvisited customers. First missing: ${missing.slice(0,8).join(', ')}${missing.length > 8 ? '…' : ''}`;
-  }
-  return null;
-}
+    const rng = lcg(42);
+    const DEPOT = { id: 0, x: 50, y: 50, demand: 0 };
+    const CUSTOMERS = Array.from({ length: 100 }, (_, i) => ({
+      id: i + 1,
+      x: parseFloat((rng() * 96 + 2).toFixed(2)),
+      y: parseFloat((rng() * 96 + 2).toFixed(2)),
+      demand: Math.floor(rng() * 10) + 1
+    }));
+    const ALL_NODES = [DEPOT, ...CUSTOMERS];
+    const VEHICLE_CAP = 120;
+    const NUM_VEHICLES = 5;
+    const TOTAL_DEMAND = CUSTOMERS.reduce((s, c) => s + c.demand, 0);
 
-// ═══════════════════════════════════════════════════════════
-//  SUPABASE CLIENT
-// ═══════════════════════════════════════════════════════════
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // ═══════════════════════════════════════════════════════════
+    //  SCORING & VALIDATION
+    // ═══════════════════════════════════════════════════════════
+    const dist = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
 
-// ═══════════════════════════════════════════════════════════
-//  HELPERS
-// ═══════════════════════════════════════════════════════════
-const { useState, useEffect, useCallback, useRef } = React;
-const fmt    = n  => (n != null ? n.toFixed(2) : '—');
-const timeAgo = ts => {
-  if (!ts) return '—';
-  const s = Math.floor((Date.now() - new Date(ts)) / 1000);
-  if (s < 10)   return 'just now';
-  if (s < 60)   return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s/60)}m ago`;
-  return `${Math.floor(s/3600)}h ago`;
-};
-const isRecent = ts => ts && (Date.now() - new Date(ts)) < 30000;
+    function scoreRoutes(routes) {
+      return routes.reduce((tot, route) => {
+        if (!route.length) return tot;
+        let d = dist(DEPOT, ALL_NODES[route[0]]);
+        for (let i = 0; i < route.length - 1; i++) d += dist(ALL_NODES[route[i]], ALL_NODES[route[i + 1]]);
+        d += dist(ALL_NODES[route[route.length - 1]], DEPOT);
+        return tot + d;
+      }, 0);
+    }
 
-// ═══════════════════════════════════════════════════════════
-//  PROBLEM VISUALIZER
-// ═══════════════════════════════════════════════════════════
-function ProblemViz({ size = 270 }) {
-  const pad = 18;
-  const sc  = v => pad + (v / 100) * (size - pad * 2);
-  return (
-    <svg width={size} height={size}>
-      <rect width={size} height={size} fill="var(--bg)" rx="6" />
-      {[25,50,75].map(v => (
-        <g key={v}>
-          <line x1={sc(v)} y1={pad} x2={sc(v)} y2={size-pad} stroke="var(--border)" strokeWidth="0.5"/>
-          <line x1={pad} y1={sc(v)} x2={size-pad} y2={sc(v)} stroke="var(--border)" strokeWidth="0.5"/>
-        </g>
-      ))}
-      {CUSTOMERS.map(c => (
-        <circle key={c.id} cx={sc(c.x)} cy={sc(c.y)} r="2.2" fill="var(--cyan)" opacity="0.55" />
-      ))}
-      <rect x={sc(50)-6} y={sc(50)-6} width="12" height="12" fill="var(--primary)" rx="2" />
-      <text x={sc(50)} y={sc(50)+19} textAnchor="middle" fill="var(--primary)" fontSize="8" fontFamily="var(--font-m)">DEPOT</text>
-    </svg>
-  );
-}
+    function validateRoutes(routes) {
+      if (!Array.isArray(routes)) return 'Top-level value must be an array of routes';
+      if (routes.length === 0) return 'No routes provided';
+      if (routes.length > NUM_VEHICLES) return `Too many vehicles: got ${routes.length}, max ${NUM_VEHICLES}`;
+      const visited = new Set();
+      for (let v = 0; v < routes.length; v++) {
+        if (!Array.isArray(routes[v])) return `Route ${v + 1} is not an array`;
+        let cap = 0;
+        for (const id of routes[v]) {
+          if (!Number.isInteger(id) || id < 1 || id > 100)
+            return `Invalid customer ID "${id}" in route ${v + 1}. IDs must be integers 1–100`;
+          if (visited.has(id)) return `Customer ${id} appears in multiple routes`;
+          visited.add(id); cap += ALL_NODES[id].demand;
+        }
+        if (cap > VEHICLE_CAP)
+          return `Vehicle ${v + 1} over capacity: demand=${cap}, limit=${VEHICLE_CAP}`;
+      }
+      if (visited.size !== 100) {
+        const missing = [];
+        for (let i = 1; i <= 100; i++) if (!visited.has(i)) missing.push(i);
+        return `${100 - visited.size} unvisited customers. First missing: ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? '…' : ''}`;
+      }
+      return null;
+    }
 
-// ═══════════════════════════════════════════════════════════
-//  LEADERBOARD VIEW
-// ═══════════════════════════════════════════════════════════
-function LeaderboardView({ leaderboard, frozen, loading }) {
-  if (loading) return <div className="loading">FETCHING RANKINGS…</div>;
+    // ═══════════════════════════════════════════════════════════
+    //  SUPABASE CLIENT
+    // ═══════════════════════════════════════════════════════════
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  const top3 = leaderboard.slice(0, 3);
-  const rest  = leaderboard.slice(3);
+    // ═══════════════════════════════════════════════════════════
+    //  HELPERS
+    // ═══════════════════════════════════════════════════════════
+    const { useState, useEffect, useCallback, useRef } = React;
+    const fmt = n => (n != null ? n.toFixed(2) : '—');
+    const timeAgo = ts => {
+      if (!ts) return '—';
+      const s = Math.floor((Date.now() - new Date(ts)) / 1000);
+      if (s < 10) return 'just now';
+      if (s < 60) return `${s}s ago`;
+      if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+      return `${Math.floor(s / 3600)}h ago`;
+    };
+    const isRecent = ts => ts && (Date.now() - new Date(ts)) < 30000;
 
-  const PodiumCard = ({ team, cls, label }) => (
-    <div className={`p-card ${cls}`}>
-      <div className="p-pos">{label}</div>
-      {team
-        ? <>
-            <div className="p-name">{team.team_name}</div>
-            <div className="p-id">{team.college_id}</div>
-            <div className="p-score">{fmt(team.best_score)}</div>
-            <div style={{fontSize:'10px',color:'var(--muted)',marginTop:'6px'}}>{team.submission_count||0} submissions</div>
-          </>
-        : <div className="p-empty">awaiting…</div>}
-    </div>
-  );
+    // ═══════════════════════════════════════════════════════════
+    //  PROBLEM VISUALIZER
+    // ═══════════════════════════════════════════════════════════
+    function ProblemViz({ size = 270 }) {
+      const pad = 18;
+      const sc = v => pad + (v / 100) * (size - pad * 2);
+      return (
+        <svg width={size} height={size}>
+          <rect width={size} height={size} fill="var(--bg)" rx="6" />
+          {[25, 50, 75].map(v => (
+            <g key={v}>
+              <line x1={sc(v)} y1={pad} x2={sc(v)} y2={size - pad} stroke="var(--border)" strokeWidth="0.5" />
+              <line x1={pad} y1={sc(v)} x2={size - pad} y2={sc(v)} stroke="var(--border)" strokeWidth="0.5" />
+            </g>
+          ))}
+          {CUSTOMERS.map(c => (
+            <circle key={c.id} cx={sc(c.x)} cy={sc(c.y)} r="2.2" fill="var(--cyan)" opacity="0.55" />
+          ))}
+          <rect x={sc(50) - 6} y={sc(50) - 6} width="12" height="12" fill="var(--primary)" rx="2" />
+          <text x={sc(50)} y={sc(50) + 19} textAnchor="middle" fill="var(--primary)" fontSize="8" fontFamily="var(--font-m)">DEPOT</text>
+        </svg>
+      );
+    }
 
-  return (
-    <div>
-      {frozen && <div className="frozen-banner">⚠ LEADERBOARD FROZEN — FINAL RESULTS</div>}
+    // ═══════════════════════════════════════════════════════════
+    //  LEADERBOARD VIEW
+    // ═══════════════════════════════════════════════════════════
+    function LeaderboardView({ leaderboard, frozen, loading }) {
+      if (loading) return <div className="loading">FETCHING RANKINGS…</div>;
 
-      {leaderboard.length > 0 && (
-        <div className="podium">
-          <PodiumCard team={top3[1]} cls="p-card p2" label="#2" />
-          <PodiumCard team={top3[0]} cls="p-card p1" label="#1" />
-          <PodiumCard team={top3[2]} cls="p-card p3" label="#3" />
+      const top3 = leaderboard.slice(0, 3);
+      const rest = leaderboard.slice(3);
+
+      const PodiumCard = ({ team, cls, label }) => (
+        <div className={`p-card ${cls}`}>
+          <div className="p-pos">{label}</div>
+          {team
+            ? <>
+              <div className="p-name">{team.team_name}</div>
+              <div className="p-id">{team.college_id}</div>
+              <div className="p-score">{fmt(team.best_score)}</div>
+              <div style={{ fontSize: '10px', color: 'var(--muted)', marginTop: '6px' }}>{team.submission_count || 0} submissions</div>
+            </>
+            : <div className="p-empty">awaiting…</div>}
         </div>
-      )}
+      );
 
-      <div className="card" style={{padding:0,overflow:'hidden'}}>
-        <table className="lb-table">
-          <thead>
-            <tr>
-              <th style={{width:70}}>RANK</th>
-              <th>TEAM</th>
-              <th>ID</th>
-              <th>BEST SCORE ↑</th>
-              <th>SUBMISSIONS</th>
-              <th>LAST UPDATE</th>
-            </tr>
-          </thead>
-          <tbody>
-            {leaderboard.length === 0
-              ? <tr><td colSpan="6" style={{textAlign:'center',color:'var(--muted)',padding:'50px',fontFamily:'var(--font-h)',letterSpacing:'2px',fontSize:'11px'}}>NO SUBMISSIONS YET — BE FIRST</td></tr>
-              : leaderboard.map((t, i) => (
-                <tr key={t.id} className={isRecent(t.last_submitted_at) ? 'new-score' : ''}>
-                  <td>
-                    <span className={`rank ${i===0?'r1':i===1?'r2':i===2?'r3':'rN'}`}>
-                      {i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`}
-                    </span>
-                  </td>
-                  <td style={{fontWeight:700,fontSize:'14px'}}>
-                    {t.team_name}
-                    {isRecent(t.last_submitted_at) && <span className="new-tag">NEW</span>}
-                  </td>
-                  <td style={{color:'var(--muted)',fontSize:'11px'}}>{t.college_id}</td>
-                  <td>
-                    {t.best_score != null
-                      ? <span className="score-val">{fmt(t.best_score)}</span>
-                      : <span style={{color:'var(--muted)'}}>—</span>}
-                  </td>
-                  <td style={{color:'var(--muted)',fontSize:'11px'}}>{t.submission_count||0}</td>
-                  <td style={{color:'var(--muted)',fontSize:'11px'}}>{timeAgo(t.last_submitted_at)}</td>
+      return (
+        <div>
+          {frozen && <div className="frozen-banner">⚠ LEADERBOARD FROZEN — FINAL RESULTS</div>}
+
+          {leaderboard.length > 0 && (
+            <div className="podium">
+              <PodiumCard team={top3[1]} cls="p-card p2" label="#2" />
+              <PodiumCard team={top3[0]} cls="p-card p1" label="#1" />
+              <PodiumCard team={top3[2]} cls="p-card p3" label="#3" />
+            </div>
+          )}
+
+          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+            <table className="lb-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 70 }}>RANK</th>
+                  <th>TEAM</th>
+                  <th>ID</th>
+                  <th>BEST SCORE ↑</th>
+                  <th>SUBMISSIONS</th>
+                  <th>LAST UPDATE</th>
                 </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════
-//  PROBLEM VIEW
-// ═══════════════════════════════════════════════════════════
-function ProblemView() {
-  const dl = (type) => {
-    if (type === 'json') {
-      const obj = { problem:'CVRP', depot:DEPOT, customers:CUSTOMERS, vehicle_capacity:VEHICLE_CAP, num_vehicles:NUM_VEHICLES, seed:42 };
-      const b = new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
-      const a = Object.assign(document.createElement('a'),{href:URL.createObjectURL(b),download:'cvrp_instance.json'});
-      a.click();
-    } else {
-      const rows = [['id','x','y','demand'],[0,50,50,0],...CUSTOMERS.map(c=>[c.id,c.x,c.y,c.demand])];
-      const b = new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
-      const a = Object.assign(document.createElement('a'),{href:URL.createObjectURL(b),download:'cvrp_instance.csv'});
-      a.click();
-    }
-  };
-
-  return (
-    <div>
-      <div className="grid3" style={{marginBottom:'24px'}}>
-        <div className="stat-card"><div className="stat-label">Customers</div><div className="stat-value" style={{color:'var(--cyan)'}}>100</div></div>
-        <div className="stat-card"><div className="stat-label">Vehicles</div><div className="stat-value" style={{color:'var(--cyan)'}}>5</div></div>
-        <div className="stat-card"><div className="stat-label">Capacity / Vehicle</div><div className="stat-value" style={{color:'var(--cyan)'}}>120</div></div>
-      </div>
-      <div className="stat-card" style={{marginBottom:'24px',display:'flex',gap:'32px',flexWrap:'wrap'}}>
-        <div><div className="stat-label">Total Demand</div><div style={{fontFamily:'var(--font-h)',fontSize:'16px',color:'var(--amber)'}}>{TOTAL_DEMAND}</div></div>
-        <div><div className="stat-label">Total Capacity</div><div style={{fontFamily:'var(--font-h)',fontSize:'16px',color:'var(--amber)'}}>{NUM_VEHICLES*VEHICLE_CAP}</div></div>
-        <div><div className="stat-label">Depot</div><div style={{fontFamily:'var(--font-h)',fontSize:'16px',color:'var(--text)'}}>Node 0 @ (50, 50)</div></div>
-        <div><div className="stat-label">Coordinate Range</div><div style={{fontFamily:'var(--font-h)',fontSize:'16px',color:'var(--text)'}}>0 – 100</div></div>
-      </div>
-      <div className="grid2">
-        <div>
-          <div className="card">
-            <div style={{fontFamily:'var(--font-h)',fontSize:'14px',color:'var(--primary)',letterSpacing:'1px',marginBottom:'16px'}}>INSTANCE MAP</div>
-            <div style={{display:'flex',justifyContent:'center',background:'var(--bg)',border:'1px solid var(--border)',borderRadius:'8px',padding:'12px'}}>
-              <ProblemViz size={270}/>
-            </div>
-            <div style={{marginTop:'12px',display:'flex',gap:'16px',fontSize:'11px',color:'var(--muted)'}}>
-              <span><span style={{color:'var(--primary)'}}>■</span> Depot (node 0)</span>
-              <span><span style={{color:'var(--cyan)'}}>●</span> Customers (1–100)</span>
-            </div>
-          </div>
-          <div className="card">
-            <div style={{fontFamily:'var(--font-h)',fontSize:'12px',color:'var(--primary)',letterSpacing:'1px',marginBottom:'12px'}}>DOWNLOAD INSTANCE</div>
-            <div style={{display:'flex',gap:'10px'}}>
-              <button className="btn btn-secondary" onClick={()=>dl('json')}>⬇ JSON</button>
-              <button className="btn btn-secondary" onClick={()=>dl('csv')}>⬇ CSV</button>
-            </div>
+              </thead>
+              <tbody>
+                {leaderboard.length === 0
+                  ? <tr><td colSpan="6" style={{ textAlign: 'center', color: 'var(--muted)', padding: '50px', fontFamily: 'var(--font-h)', letterSpacing: '2px', fontSize: '11px' }}>NO SUBMISSIONS YET — BE FIRST</td></tr>
+                  : leaderboard.map((t, i) => (
+                    <tr key={t.id} className={isRecent(t.last_submitted_at) ? 'new-score' : ''}>
+                      <td>
+                        <span className={`rank ${i === 0 ? 'r1' : i === 1 ? 'r2' : i === 2 ? 'r3' : 'rN'}`}>
+                          {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}
+                        </span>
+                      </td>
+                      <td style={{ fontWeight: 700, fontSize: '14px' }}>
+                        {t.team_name}
+                        {isRecent(t.last_submitted_at) && <span className="new-tag">NEW</span>}
+                      </td>
+                      <td style={{ color: 'var(--muted)', fontSize: '11px' }}>{t.college_id}</td>
+                      <td>
+                        {t.best_score != null
+                          ? <span className="score-val">{fmt(t.best_score)}</span>
+                          : <span style={{ color: 'var(--muted)' }}>—</span>}
+                      </td>
+                      <td style={{ color: 'var(--muted)', fontSize: '11px' }}>{t.submission_count || 0}</td>
+                      <td style={{ color: 'var(--muted)', fontSize: '11px' }}>{timeAgo(t.last_submitted_at)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
           </div>
         </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  PROBLEM VIEW
+    // ═══════════════════════════════════════════════════════════
+    function ProblemView() {
+      const dl = (type) => {
+        if (type === 'json') {
+          const obj = { problem: 'CVRP', depot: DEPOT, customers: CUSTOMERS, vehicle_capacity: VEHICLE_CAP, num_vehicles: NUM_VEHICLES, seed: 42 };
+          const b = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: 'cvrp_instance.json' });
+          a.click();
+        } else {
+          const rows = [['id', 'x', 'y', 'demand'], [0, 50, 50, 0], ...CUSTOMERS.map(c => [c.id, c.x, c.y, c.demand])];
+          const b = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: 'cvrp_instance.csv' });
+          a.click();
+        }
+      };
+
+      return (
         <div>
-          <div className="card">
-            <div style={{fontFamily:'var(--font-h)',fontSize:'12px',color:'var(--primary)',letterSpacing:'1px',marginBottom:'12px'}}>OBJECTIVE</div>
-            <div style={{background:'var(--bg)',padding:'14px',borderRadius:'4px',border:'1px solid var(--border)',lineHeight:'1.9',fontSize:'12px'}}>
-              <div style={{color:'var(--text)'}}>Minimize total Euclidean distance</div>
-              <div style={{color:'var(--muted)',marginTop:'6px'}}>dist(a,b) = √((xₐ−x_b)² + (yₐ−y_b)²)</div>
-              <div style={{color:'var(--muted)',marginTop:'4px',fontSize:'11px'}}>Every route starts and ends at Depot.</div>
-            </div>
+          <div className="grid3" style={{ marginBottom: '24px' }}>
+            <div className="stat-card"><div className="stat-label">Customers</div><div className="stat-value" style={{ color: 'var(--cyan)' }}>100</div></div>
+            <div className="stat-card"><div className="stat-label">Vehicles</div><div className="stat-value" style={{ color: 'var(--cyan)' }}>5</div></div>
+            <div className="stat-card"><div className="stat-label">Capacity / Vehicle</div><div className="stat-value" style={{ color: 'var(--cyan)' }}>120</div></div>
           </div>
-          <div className="card">
-            <div style={{fontFamily:'var(--font-h)',fontSize:'12px',color:'var(--primary)',letterSpacing:'1px',marginBottom:'12px'}}>SUBMISSION FORMAT</div>
-            <div className="alert alert-info">Paste JSON with a "routes" key. Each route = ordered list of customer IDs (1–100). Depot visits are implicit.</div>
-            <pre>{`{
+          <div className="stat-card" style={{ marginBottom: '24px', display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
+            <div><div className="stat-label">Total Demand</div><div style={{ fontFamily: 'var(--font-h)', fontSize: '16px', color: 'var(--amber)' }}>{TOTAL_DEMAND}</div></div>
+            <div><div className="stat-label">Total Capacity</div><div style={{ fontFamily: 'var(--font-h)', fontSize: '16px', color: 'var(--amber)' }}>{NUM_VEHICLES * VEHICLE_CAP}</div></div>
+            <div><div className="stat-label">Depot</div><div style={{ fontFamily: 'var(--font-h)', fontSize: '16px', color: 'var(--text)' }}>Node 0 @ (50, 50)</div></div>
+            <div><div className="stat-label">Coordinate Range</div><div style={{ fontFamily: 'var(--font-h)', fontSize: '16px', color: 'var(--text)' }}>0 – 100</div></div>
+          </div>
+          <div className="grid2">
+            <div>
+              <div className="card">
+                <div style={{ fontFamily: 'var(--font-h)', fontSize: '14px', color: 'var(--primary)', letterSpacing: '1px', marginBottom: '16px' }}>INSTANCE MAP</div>
+                <div style={{ display: 'flex', justifyContent: 'center', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '8px', padding: '12px' }}>
+                  <ProblemViz size={270} />
+                </div>
+                <div style={{ marginTop: '12px', display: 'flex', gap: '16px', fontSize: '11px', color: 'var(--muted)' }}>
+                  <span><span style={{ color: 'var(--primary)' }}>■</span> Depot (node 0)</span>
+                  <span><span style={{ color: 'var(--cyan)' }}>●</span> Customers (1–100)</span>
+                </div>
+              </div>
+              <div className="card">
+                <div style={{ fontFamily: 'var(--font-h)', fontSize: '12px', color: 'var(--primary)', letterSpacing: '1px', marginBottom: '12px' }}>DOWNLOAD INSTANCE</div>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button className="btn btn-secondary" onClick={() => dl('json')}>⬇ JSON</button>
+                  <button className="btn btn-secondary" onClick={() => dl('csv')}>⬇ CSV</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div className="card">
+                <div style={{ fontFamily: 'var(--font-h)', fontSize: '12px', color: 'var(--primary)', letterSpacing: '1px', marginBottom: '12px' }}>OBJECTIVE</div>
+                <div style={{ background: 'var(--bg)', padding: '14px', borderRadius: '4px', border: '1px solid var(--border)', lineHeight: '1.9', fontSize: '12px' }}>
+                  <div style={{ color: 'var(--text)' }}>Minimize total Euclidean distance</div>
+                  <div style={{ color: 'var(--muted)', marginTop: '6px' }}>dist(a,b) = √((xₐ−x_b)² + (yₐ−y_b)²)</div>
+                  <div style={{ color: 'var(--muted)', marginTop: '4px', fontSize: '11px' }}>Every route starts and ends at Depot.</div>
+                </div>
+              </div>
+              <div className="card">
+                <div style={{ fontFamily: 'var(--font-h)', fontSize: '12px', color: 'var(--primary)', letterSpacing: '1px', marginBottom: '12px' }}>SUBMISSION FORMAT</div>
+                <div className="alert alert-info">Paste JSON with a "routes" key. Each route = ordered list of customer IDs (1–100). Depot visits are implicit.</div>
+                <pre>{`{
   "routes": [
     [3, 17, 42, 8, 55],
     [12, 6, 91, 33, 70],
@@ -399,461 +916,465 @@ function ProblemView() {
     [5, 29, 37, 63, 81]
   ]
 }`}</pre>
-            <div style={{marginTop:'12px',fontSize:'11px',color:'var(--muted)',lineHeight:'1.9'}}>
-              <div>• Each customer ID (1–100) must appear exactly once</div>
-              <div>• Maximum {NUM_VEHICLES} routes (vehicles)</div>
-              <div>• Each route's total demand ≤ {VEHICLE_CAP}</div>
-              <div>• Do NOT include node 0 (depot) in the routes</div>
+                <div style={{ marginTop: '12px', fontSize: '11px', color: 'var(--muted)', lineHeight: '1.9' }}>
+                  <div>• Each customer ID (1–100) must appear exactly once</div>
+                  <div>• Maximum {NUM_VEHICLES} routes (vehicles)</div>
+                  <div>• Each route's total demand ≤ {VEHICLE_CAP}</div>
+                  <div>• Do NOT include node 0 (depot) in the routes</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-
-// ═══════════════════════════════════════════════════════════
-//  LOGIN VIEW
-// ═══════════════════════════════════════════════════════════
-function LoginView({ onLogin, onAdminLogin }) {
-  const [cid, setCid]     = useState('');
-  const [pass, setPass]   = useState('');
-  const [err, setErr]     = useState('');
-  const [busy, setBusy]   = useState(false);
-
-  const go = async () => {
-    if (!cid || !pass) { setErr('Please fill in both fields'); return; }
-    setBusy(true); setErr('');
-    if (cid.trim().toUpperCase() === 'ADMIN' && pass === ADMIN_PASSWORD) {
-      onAdminLogin(); return;
+      );
     }
-    if (cid.trim() === 'Dr.Ayman' && pass === drADMIN_PASSWORD) {
-      onAdminLogin(); return;
-    }
-    const { data, error } = await db.from('teams')
-      .select('*').eq('college_id', cid.trim().toUpperCase()).eq('password', pass).single();
-    setBusy(false);
-    if (error || !data) { setErr('Invalid College ID or password'); return; }
-    onLogin(data);
-  };
 
-  const onKey = e => e.key === 'Enter' && go();
 
-  return (
-    <div style={{maxWidth:'380px',margin:'50px auto'}}>
-      <div className="card">
-        <div style={{textAlign:'center',fontFamily:'var(--font-h)',fontSize:'14px',color:'var(--primary)',letterSpacing:'2px',marginBottom:'28px'}}>
-          TEAM LOGIN
-        </div>
-        {err && <div className="alert alert-error">{err}</div>}
-        <div className="form-group">
-          <label>College ID</label>
-          <input className="input" value={cid} onChange={e=>setCid(e.target.value)} onKeyDown={onKey} placeholder="e.g. 20210001" autoFocus />
-        </div>
-        <div className="form-group">
-          <label>Password</label>
-          <input className="input" type="password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={onKey} placeholder="••••••••" />
-        </div>
-        <button className="btn btn-primary" style={{width:'100%'}} onClick={go} disabled={busy}>
-          {busy ? 'AUTHENTICATING…' : 'LOGIN →'}
-        </button>
-      </div>
-      <div style={{textAlign:'center',marginTop:'12px',fontSize:'11px',color:'var(--muted)'}}>
-        Contact your instructor if you don't have credentials
-      </div>
-    </div>
-  );
-}
+    // ═══════════════════════════════════════════════════════════
+    //  LOGIN VIEW
+    // ═══════════════════════════════════════════════════════════
+    function LoginView({ onLogin, onAdminLogin }) {
+      const [cid, setCid] = useState('');
+      const [pass, setPass] = useState('');
+      const [err, setErr] = useState('');
+      const [busy, setBusy] = useState(false);
 
-// ═══════════════════════════════════════════════════════════
-//  SUBMIT VIEW
-// ═══════════════════════════════════════════════════════════
-function SubmitView({ team, onUpdate }) {
-  const [json,        setJson]        = useState('');
-  const [valResult,   setValResult]   = useState(null);
-  const [subResult,   setSubResult]   = useState(null);
-  const [busy,        setBusy]        = useState(false);
+      const go = async () => {
+        if (!cid || !pass) { setErr('Please fill in both fields'); return; }
+        setBusy(true); setErr('');
+        if (cid.trim().toUpperCase() === 'ADMIN' && pass === ADMIN_PASSWORD) {
+          onAdminLogin(); return;
+        }
+        if (cid.trim() === 'Dr.Ayman' && pass === drADMIN_PASSWORD) {
+          onAdminLogin(); return;
+        }
+        if (cid.trim() === 'Dr.Sally' && pass === drSALLY_PASSWORD) {
+          onAdminLogin(); return;
+        }
+        const { data, error } = await db.from('teams')
+          .select('*').eq('college_id', cid.trim().toUpperCase()).eq('password', pass).single();
+        setBusy(false);
+        if (error || !data) { setErr('Invalid College ID or password'); return; }
+        onLogin(data);
+      };
 
-  const handleValidate = () => {
-    setSubResult(null);
-    try {
-      const parsed = JSON.parse(json);
-      const routes = Array.isArray(parsed) ? parsed : parsed.routes;
-      if (!routes) { setValResult({ ok: false, msg: 'JSON must have a "routes" key or be an array directly' }); return; }
-      const err = validateRoutes(routes);
-      if (err) { setValResult({ ok: false, msg: err }); return; }
-      setValResult({ ok: true, score: scoreRoutes(routes), routes });
-    } catch(e) {
-      setValResult({ ok: false, msg: 'JSON parse error: ' + e.message });
-    }
-  };
+      const onKey = e => e.key === 'Enter' && go();
 
-  const handleSubmit = async () => {
-    if (!valResult?.ok) return;
-    setBusy(true);
-    const { score, routes } = valResult;
-    const improved = team.best_score == null || score < team.best_score;
-    const newCount = (team.submission_count || 0) + 1;
-
-    await db.from('submissions').insert({
-      team_id: team.id, college_id: team.college_id,
-      routes, score, is_improvement: improved
-    });
-
-    const update = {
-      submission_count: newCount,
-      last_submitted_at: new Date().toISOString(),
-      ...(improved ? { best_score: score, best_routes: routes } : {})
-    };
-    const { data } = await db.from('teams').update(update).eq('id', team.id).select().single();
-    if (data) onUpdate(data);
-
-    setSubResult({ improved, score, prev: team.best_score });
-    setJson(''); setValResult(null); setBusy(false);
-  };
-
-  return (
-    <div style={{maxWidth:'700px',margin:'0 auto'}}>
-      <div className="card" style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'16px'}}>
-        <div>
-          <div style={{fontSize:'10px',color:'var(--muted)',letterSpacing:'2px',marginBottom:'6px'}}>YOUR BEST SCORE</div>
-          {team.best_score != null
-            ? <div style={{fontFamily:'var(--font-h)',fontSize:'32px',color:'var(--primary)',fontWeight:'900'}}>{fmt(team.best_score)}</div>
-            : <div style={{color:'var(--muted)',fontSize:'14px'}}>No submission yet</div>}
-        </div>
-        <div style={{textAlign:'right'}}>
-          <div style={{fontSize:'10px',color:'var(--muted)',marginBottom:'4px',letterSpacing:'1px'}}>TEAM</div>
-          <div style={{fontWeight:'700',fontSize:'15px'}}>{team.team_name}</div>
-          <div style={{fontSize:'11px',color:'var(--muted)',marginTop:'2px'}}>{team.submission_count||0} submissions</div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div style={{fontFamily:'var(--font-h)',fontSize:'12px',color:'var(--primary)',letterSpacing:'1px',marginBottom:'16px'}}>SUBMIT SOLUTION</div>
-
-        {subResult && (
-          <div className={`alert ${subResult.improved ? 'alert-success' : 'alert-info'}`}>
-            {subResult.improved
-              ? `✓ New best: ${fmt(subResult.score)}! ${subResult.prev != null ? `Improved by ${fmt(subResult.prev - subResult.score)} — leaderboard updated!` : 'First submission! You\'re on the board!'}`
-              : `Score ${fmt(subResult.score)} — not better than your best (${fmt(subResult.prev)}). Keep optimizing!`}
-          </div>
-        )}
-
-        <div className="form-group">
-          <label>Paste your solution JSON</label>
-          <textarea
-            className={`input textarea ${valResult && !valResult.ok ? 'input-error' : ''}`}
-            style={{minHeight:'170px',fontSize:'12px'}}
-            value={json}
-            onChange={e => { setJson(e.target.value); setValResult(null); setSubResult(null); }}
-            placeholder={'{\n  "routes": [\n    [3, 17, 42, 8, 55],\n    [12, 6, 91, 33],\n    ...\n  ]\n}'}
-          />
-        </div>
-
-        {valResult && (
-          <div className={`alert ${valResult.ok ? 'alert-success' : 'alert-error'}`}>
-            {valResult.ok
-              ? `✓ Valid! Score = ${fmt(valResult.score)}${team.best_score!=null && valResult.score < team.best_score ? ' 🔥 Better than your current best!' : team.best_score!=null ? ' (not better than your best)' : ''}`
-              : `✗ ${valResult.msg}`}
-          </div>
-        )}
-
-        <div style={{display:'flex',gap:'10px',flexWrap:'wrap'}}>
-          <button className="btn btn-secondary" onClick={handleValidate} disabled={!json.trim()}>▶ VALIDATE</button>
-          <button className="btn btn-primary" onClick={handleSubmit} disabled={!valResult?.ok||busy}>
-            {busy ? 'SUBMITTING…' : '⬆ SUBMIT TO LEADERBOARD'}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════
-//  ADMIN VIEW
-// ═══════════════════════════════════════════════════════════
-function AdminView() {
-  const [tab,     setTab]     = useState('teams');
-  const [teams,   setTeams]   = useState([]);
-  const [subs,    setSubs]    = useState([]);
-  const [frozen,  setFrozen]  = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [msg,     setMsg]     = useState(null);
-  // single create
-  const [nCid, setNCid] = useState('');
-  const [nName,setNName]= useState('');
-  const [nPwd, setNPwd] = useState('');
-  // bulk create
-  const [bulk,    setBulk]    = useState('');
-  const [bulkRes, setBulkRes] = useState('');
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const [{ data: t }, { data: s }, { data: fr }] = await Promise.all([
-      db.from('teams').select('*').order('best_score',{ascending:true,nullsLast:true}),
-      db.from('submissions').select('*').order('submitted_at',{ascending:false}).limit(60),
-      db.from('settings').select('*').eq('key','frozen').single()
-    ]);
-    setTeams(t || []); setSubs(s || []);
-    if (fr) setFrozen(fr.value === 'true');
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { load(); }, []);
-
-  const notify = (type, text) => { setMsg({type,text}); setTimeout(()=>setMsg(null), 4000); };
-
-  const createTeam = async () => {
-    if (!nCid||!nName||!nPwd) { notify('error','Fill all fields'); return; }
-    const { error } = await db.from('teams').insert({ college_id:nCid.toUpperCase().trim(), team_name:nName.trim(), password:nPwd });
-    if (error) notify('error', error.message);
-    else { notify('success',`Team "${nName}" created`); setNCid(''); setNName(''); setNPwd(''); load(); }
-  };
-
-  const bulkCreate = async () => {
-    const lines = bulk.trim().split('\n').filter(Boolean);
-    let ok = 0, fail = 0;
-    for (const line of lines) {
-      const [cid, name, pwd] = line.split(',').map(s=>s?.trim());
-      if (!cid||!name||!pwd) { fail++; continue; }
-      const { error } = await db.from('teams').insert({ college_id:cid.toUpperCase(), team_name:name, password:pwd });
-      if (error) fail++; else ok++;
-    }
-    setBulkRes(`Done: ${ok} created, ${fail} failed`);
-    load();
-  };
-
-  const resetTeam = async (id, name) => {
-    if (!confirm(`Reset score for "${name}"?`)) return;
-    await db.from('submissions').delete().eq('team_id', id);
-    await db.from('teams').update({ best_score:null, best_routes:null, submission_count:0, last_submitted_at:null }).eq('id',id);
-    notify('success',`Reset ${name}`); load();
-  };
-
-  const deleteTeam = async (id, name) => {
-    if (!confirm(`Delete team "${name}" permanently?`)) return;
-    await db.from('submissions').delete().eq('team_id',id);
-    await db.from('teams').delete().eq('id',id);
-    notify('success',`Deleted ${name}`); load();
-  };
-
-  const resetAll = async () => {
-    if (!confirm('Reset ALL teams? This clears every score and submission.')) return;
-    await db.from('submissions').delete().neq('id','00000000-0000-0000-0000-000000000000');
-    await db.from('teams').update({ best_score:null, best_routes:null, submission_count:0, last_submitted_at:null }).neq('id','00000000-0000-0000-0000-000000000000');
-    notify('success','All scores reset'); load();
-  };
-
-  const toggleFreeze = async () => {
-    const nv = !frozen;
-    await db.from('settings').upsert({ key:'frozen', value:String(nv) });
-    setFrozen(nv); notify('success', nv ? 'Leaderboard frozen' : 'Leaderboard unfrozen');
-  };
-
-  if (loading) return <div className="loading">LOADING ADMIN DATA…</div>;
-
-  return (
-    <div>
-      {msg && <div className={`alert alert-${msg.type==='error'?'error':'success'}`} style={{position:'fixed',top:'80px',right:'24px',width:'320px',zIndex:999}}>{msg.text}</div>}
-
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'24px',flexWrap:'wrap',gap:'10px'}}>
-        <div style={{fontFamily:'var(--font-h)',fontSize:'13px',color:'var(--amber)',letterSpacing:'2px'}}>
-          ADMIN PANEL — {teams.length} TEAMS
-        </div>
-        <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
-          <button className={`btn ${frozen?'btn-amber':'btn-secondary'}`} onClick={toggleFreeze}>
-            {frozen ? '▶ UNFREEZE' : '⏸ FREEZE LEADERBOARD'}
-          </button>
-          <button className="btn btn-danger" onClick={resetAll}>⚠ RESET ALL SCORES</button>
-          <button className="btn btn-secondary" onClick={load}>↻ REFRESH</button>
-        </div>
-      </div>
-
-      <div className="tabs">
-        <button className={`tab ${tab==='teams'?'active':''}`}     onClick={()=>setTab('teams')}>Teams ({teams.length})</button>
-        <button className={`tab ${tab==='create'?'active':''}`}    onClick={()=>setTab('create')}>Add Team</button>
-        <button className={`tab ${tab==='bulk'?'active':''}`}      onClick={()=>setTab('bulk')}>Bulk Import</button>
-        <button className={`tab ${tab==='subs'?'active':''}`}      onClick={()=>setTab('subs')}>Recent Submissions</button>
-      </div>
-
-      {tab === 'teams' && (
-        <div className="card" style={{padding:0,overflow:'auto'}}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>College ID</th><th>Team Name</th><th>Password</th>
-                <th>Best Score</th><th>Submissions</th><th>Last Active</th><th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {teams.length === 0
-                ? <tr><td colSpan="7" style={{textAlign:'center',color:'var(--muted)',padding:'30px'}}>No teams yet — add them below</td></tr>
-                : teams.map(t => (
-                  <tr key={t.id}>
-                    <td style={{color:'var(--cyan)',fontWeight:'700'}}>{t.college_id}</td>
-                    <td style={{fontWeight:'700'}}>{t.team_name}</td>
-                    <td style={{color:'var(--muted)'}}>{t.password}</td>
-                    <td style={{color:'var(--primary)',fontFamily:'var(--font-h)',fontSize:'13px'}}>{fmt(t.best_score)}</td>
-                    <td style={{color:'var(--muted)'}}>{t.submission_count||0}</td>
-                    <td style={{color:'var(--muted)',fontSize:'11px'}}>{timeAgo(t.last_submitted_at)}</td>
-                    <td style={{display:'flex',gap:'6px'}}>
-                      <button className="btn btn-secondary btn-sm" onClick={()=>resetTeam(t.id,t.team_name)}>Reset</button>
-                      <button className="btn btn-danger btn-sm"    onClick={()=>deleteTeam(t.id,t.team_name)}>Delete</button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {tab === 'create' && (
-        <div style={{maxWidth:'420px'}}>
+      return (
+        <div style={{ maxWidth: '380px', margin: '50px auto' }}>
           <div className="card">
-            <div style={{fontFamily:'var(--font-h)',fontSize:'12px',color:'var(--amber)',letterSpacing:'1px',marginBottom:'16px'}}>CREATE SINGLE TEAM</div>
-            <div className="form-group"><label>College ID</label><input className="input" value={nCid} onChange={e=>setNCid(e.target.value)} placeholder="20210001"/></div>
-            <div className="form-group"><label>Team Name</label><input className="input" value={nName} onChange={e=>setNName(e.target.value)} placeholder="Team Alpha"/></div>
-            <div className="form-group"><label>Password</label><input className="input" value={nPwd} onChange={e=>setNPwd(e.target.value)} placeholder="password123"/></div>
-            <button className="btn btn-primary" onClick={createTeam}>+ CREATE TEAM</button>
-          </div>
-        </div>
-      )}
-
-      {tab === 'bulk' && (
-        <div style={{maxWidth:'560px'}}>
-          <div className="card">
-            <div style={{fontFamily:'var(--font-h)',fontSize:'12px',color:'var(--amber)',letterSpacing:'1px',marginBottom:'12px'}}>BULK IMPORT TEAMS</div>
-            <div className="alert alert-info">One team per line: <code>COLLEGE_ID,Team Name,password</code></div>
-            {bulkRes && <div className="alert alert-success">{bulkRes}</div>}
+            <div style={{ textAlign: 'center', fontFamily: 'var(--font-h)', fontSize: '14px', color: 'var(--primary)', letterSpacing: '2px', marginBottom: '28px' }}>
+              TEAM LOGIN
+            </div>
+            {err && <div className="alert alert-error">{err}</div>}
             <div className="form-group">
-              <label>CSV Data</label>
-              <textarea className="input textarea" style={{minHeight:'180px',fontSize:'12px'}} value={bulk} onChange={e=>setBulk(e.target.value)}
-                placeholder={"20210001,Team Alpha,pass1\n20210002,Team Beta,pass2\n20210003,Team Gamma,pass3"}/>
+              <label>College ID</label>
+              <input className="input" value={cid} onChange={e => setCid(e.target.value)} onKeyDown={onKey} placeholder="e.g. 20210001" autoFocus />
             </div>
-            <button className="btn btn-primary" onClick={bulkCreate} disabled={!bulk.trim()}>⬆ IMPORT ALL</button>
+            <div className="form-group">
+              <label>Password</label>
+              <input className="input" type="password" value={pass} onChange={e => setPass(e.target.value)} onKeyDown={onKey} placeholder="••••••••" />
+            </div>
+            <button className="btn btn-primary" style={{ width: '100%' }} onClick={go} disabled={busy}>
+              {busy ? 'AUTHENTICATING…' : 'LOGIN →'}
+            </button>
+          </div>
+          <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '11px', color: 'var(--muted)' }}>
+            Contact your instructor if you don't have credentials
           </div>
         </div>
-      )}
+      );
+    }
 
-      {tab === 'subs' && (
-        <div className="card" style={{padding:0,overflow:'auto'}}>
-          <table className="admin-table">
-            <thead>
-              <tr><th>Team</th><th>Score</th><th>Improved?</th><th>Time</th></tr>
-            </thead>
-            <tbody>
-              {subs.length === 0
-                ? <tr><td colSpan="4" style={{textAlign:'center',color:'var(--muted)',padding:'30px'}}>No submissions yet</td></tr>
-                : subs.map(s => (
-                  <tr key={s.id}>
-                    <td style={{color:'var(--cyan)'}}>{s.college_id}</td>
-                    <td style={{color:'var(--primary)',fontFamily:'var(--font-h)',fontSize:'13px'}}>{fmt(s.score)}</td>
-                    <td>{s.is_improvement?<span style={{color:'var(--primary)'}}>✓ YES</span>:<span style={{color:'var(--muted)'}}>No</span>}</td>
-                    <td style={{color:'var(--muted)',fontSize:'11px'}}>{timeAgo(s.submitted_at)}</td>
+    // ═══════════════════════════════════════════════════════════
+    //  SUBMIT VIEW
+    // ═══════════════════════════════════════════════════════════
+    function SubmitView({ team, onUpdate }) {
+      const [json, setJson] = useState('');
+      const [valResult, setValResult] = useState(null);
+      const [subResult, setSubResult] = useState(null);
+      const [busy, setBusy] = useState(false);
+
+      const handleValidate = () => {
+        setSubResult(null);
+        try {
+          const parsed = JSON.parse(json);
+          const routes = Array.isArray(parsed) ? parsed : parsed.routes;
+          if (!routes) { setValResult({ ok: false, msg: 'JSON must have a "routes" key or be an array directly' }); return; }
+          const err = validateRoutes(routes);
+          if (err) { setValResult({ ok: false, msg: err }); return; }
+          setValResult({ ok: true, score: scoreRoutes(routes), routes });
+        } catch (e) {
+          setValResult({ ok: false, msg: 'JSON parse error: ' + e.message });
+        }
+      };
+
+      const handleSubmit = async () => {
+        if (!valResult?.ok) return;
+        setBusy(true);
+        const { score, routes } = valResult;
+        const improved = team.best_score == null || score < team.best_score;
+        const newCount = (team.submission_count || 0) + 1;
+
+        await db.from('submissions').insert({
+          team_id: team.id, college_id: team.college_id,
+          routes, score, is_improvement: improved
+        });
+
+        const update = {
+          submission_count: newCount,
+          last_submitted_at: new Date().toISOString(),
+          ...(improved ? { best_score: score, best_routes: routes } : {})
+        };
+        const { data } = await db.from('teams').update(update).eq('id', team.id).select().single();
+        if (data) onUpdate(data);
+
+        setSubResult({ improved, score, prev: team.best_score });
+        setJson(''); setValResult(null); setBusy(false);
+      };
+
+      return (
+        <div style={{ maxWidth: '700px', margin: '0 auto' }}>
+          <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+            <div>
+              <div style={{ fontSize: '10px', color: 'var(--muted)', letterSpacing: '2px', marginBottom: '6px' }}>YOUR BEST SCORE</div>
+              {team.best_score != null
+                ? <div style={{ fontFamily: 'var(--font-h)', fontSize: '32px', color: 'var(--primary)', fontWeight: '900' }}>{fmt(team.best_score)}</div>
+                : <div style={{ color: 'var(--muted)', fontSize: '14px' }}>No submission yet</div>}
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: '10px', color: 'var(--muted)', marginBottom: '4px', letterSpacing: '1px' }}>TEAM</div>
+              <div style={{ fontWeight: '700', fontSize: '15px' }}>{team.team_name}</div>
+              <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px' }}>{team.submission_count || 0} submissions</div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div style={{ fontFamily: 'var(--font-h)', fontSize: '12px', color: 'var(--primary)', letterSpacing: '1px', marginBottom: '16px' }}>SUBMIT SOLUTION</div>
+
+            {subResult && (
+              <div className={`alert ${subResult.improved ? 'alert-success' : 'alert-info'}`}>
+                {subResult.improved
+                  ? `✓ New best: ${fmt(subResult.score)}! ${subResult.prev != null ? `Improved by ${fmt(subResult.prev - subResult.score)} — leaderboard updated!` : 'First submission! You\'re on the board!'}`
+                  : `Score ${fmt(subResult.score)} — not better than your best (${fmt(subResult.prev)}). Keep optimizing!`}
+              </div>
+            )}
+
+            <div className="form-group">
+              <label>Paste your solution JSON</label>
+              <textarea
+                className={`input textarea ${valResult && !valResult.ok ? 'input-error' : ''}`}
+                style={{ minHeight: '170px', fontSize: '12px' }}
+                value={json}
+                onChange={e => { setJson(e.target.value); setValResult(null); setSubResult(null); }}
+                placeholder={'{\n  "routes": [\n    [3, 17, 42, 8, 55],\n    [12, 6, 91, 33],\n    ...\n  ]\n}'}
+              />
+            </div>
+
+            {valResult && (
+              <div className={`alert ${valResult.ok ? 'alert-success' : 'alert-error'}`}>
+                {valResult.ok
+                  ? `✓ Valid! Score = ${fmt(valResult.score)}${team.best_score != null && valResult.score < team.best_score ? ' 🔥 Better than your current best!' : team.best_score != null ? ' (not better than your best)' : ''}`
+                  : `✗ ${valResult.msg}`}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button className="btn btn-secondary" onClick={handleValidate} disabled={!json.trim()}>▶ VALIDATE</button>
+              <button className="btn btn-primary" onClick={handleSubmit} disabled={!valResult?.ok || busy}>
+                {busy ? 'SUBMITTING…' : '⬆ SUBMIT TO LEADERBOARD'}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    //  ADMIN VIEW
+    // ═══════════════════════════════════════════════════════════
+    function AdminView() {
+      const [tab, setTab] = useState('teams');
+      const [teams, setTeams] = useState([]);
+      const [subs, setSubs] = useState([]);
+      const [frozen, setFrozen] = useState(false);
+      const [loading, setLoading] = useState(true);
+      const [msg, setMsg] = useState(null);
+      // single create
+      const [nCid, setNCid] = useState('');
+      const [nName, setNName] = useState('');
+      const [nPwd, setNPwd] = useState('');
+      // bulk create
+      const [bulk, setBulk] = useState('');
+      const [bulkRes, setBulkRes] = useState('');
+
+      const load = useCallback(async () => {
+        setLoading(true);
+        const [{ data: t }, { data: s }, { data: fr }] = await Promise.all([
+          db.from('teams').select('*').order('best_score', { ascending: true, nullsLast: true }),
+          db.from('submissions').select('*').order('submitted_at', { ascending: false }).limit(60),
+          db.from('settings').select('*').eq('key', 'frozen').single()
+        ]);
+        setTeams(t || []); setSubs(s || []);
+        if (fr) setFrozen(fr.value === 'true');
+        setLoading(false);
+      }, []);
+
+      useEffect(() => { load(); }, []);
+
+      const notify = (type, text) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 4000); };
+
+      const createTeam = async () => {
+        if (!nCid || !nName || !nPwd) { notify('error', 'Fill all fields'); return; }
+        const { error } = await db.from('teams').insert({ college_id: nCid.toUpperCase().trim(), team_name: nName.trim(), password: nPwd });
+        if (error) notify('error', error.message);
+        else { notify('success', `Team "${nName}" created`); setNCid(''); setNName(''); setNPwd(''); load(); }
+      };
+
+      const bulkCreate = async () => {
+        const lines = bulk.trim().split('\n').filter(Boolean);
+        let ok = 0, fail = 0;
+        for (const line of lines) {
+          const [cid, name, pwd] = line.split(',').map(s => s?.trim());
+          if (!cid || !name || !pwd) { fail++; continue; }
+          const { error } = await db.from('teams').insert({ college_id: cid.toUpperCase(), team_name: name, password: pwd });
+          if (error) fail++; else ok++;
+        }
+        setBulkRes(`Done: ${ok} created, ${fail} failed`);
+        load();
+      };
+
+      const resetTeam = async (id, name) => {
+        if (!confirm(`Reset score for "${name}"?`)) return;
+        await db.from('submissions').delete().eq('team_id', id);
+        await db.from('teams').update({ best_score: null, best_routes: null, submission_count: 0, last_submitted_at: null }).eq('id', id);
+        notify('success', `Reset ${name}`); load();
+      };
+
+      const deleteTeam = async (id, name) => {
+        if (!confirm(`Delete team "${name}" permanently?`)) return;
+        await db.from('submissions').delete().eq('team_id', id);
+        await db.from('teams').delete().eq('id', id);
+        notify('success', `Deleted ${name}`); load();
+      };
+
+      const resetAll = async () => {
+        if (!confirm('Reset ALL teams? This clears every score and submission.')) return;
+        await db.from('submissions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        await db.from('teams').update({ best_score: null, best_routes: null, submission_count: 0, last_submitted_at: null }).neq('id', '00000000-0000-0000-0000-000000000000');
+        notify('success', 'All scores reset'); load();
+      };
+
+      const toggleFreeze = async () => {
+        const nv = !frozen;
+        await db.from('settings').upsert({ key: 'frozen', value: String(nv) });
+        setFrozen(nv); notify('success', nv ? 'Leaderboard frozen' : 'Leaderboard unfrozen');
+      };
+
+      if (loading) return <div className="loading">LOADING ADMIN DATA…</div>;
+
+      return (
+        <div>
+          {msg && <div className={`alert alert-${msg.type === 'error' ? 'error' : 'success'}`} style={{ position: 'fixed', top: '80px', right: '24px', width: '320px', zIndex: 999 }}>{msg.text}</div>}
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ fontFamily: 'var(--font-h)', fontSize: '13px', color: 'var(--amber)', letterSpacing: '2px' }}>
+              ADMIN PANEL — {teams.length} TEAMS
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button className={`btn ${frozen ? 'btn-amber' : 'btn-secondary'}`} onClick={toggleFreeze}>
+                {frozen ? '▶ UNFREEZE' : '⏸ FREEZE LEADERBOARD'}
+              </button>
+              <button className="btn btn-danger" onClick={resetAll}>⚠ RESET ALL SCORES</button>
+              <button className="btn btn-secondary" onClick={load}>↻ REFRESH</button>
+            </div>
+          </div>
+
+          <div className="tabs">
+            <button className={`tab ${tab === 'teams' ? 'active' : ''}`} onClick={() => setTab('teams')}>Teams ({teams.length})</button>
+            <button className={`tab ${tab === 'create' ? 'active' : ''}`} onClick={() => setTab('create')}>Add Team</button>
+            <button className={`tab ${tab === 'bulk' ? 'active' : ''}`} onClick={() => setTab('bulk')}>Bulk Import</button>
+            <button className={`tab ${tab === 'subs' ? 'active' : ''}`} onClick={() => setTab('subs')}>Recent Submissions</button>
+          </div>
+
+          {tab === 'teams' && (
+            <div className="card" style={{ padding: 0, overflow: 'auto' }}>
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>College ID</th><th>Team Name</th><th>Password</th>
+                    <th>Best Score</th><th>Submissions</th><th>Last Active</th><th>Actions</th>
                   </tr>
-                ))}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {teams.length === 0
+                    ? <tr><td colSpan="7" style={{ textAlign: 'center', color: 'var(--muted)', padding: '30px' }}>No teams yet — add them below</td></tr>
+                    : teams.map(t => (
+                      <tr key={t.id}>
+                        <td style={{ color: 'var(--cyan)', fontWeight: '700' }}>{t.college_id}</td>
+                        <td style={{ fontWeight: '700' }}>{t.team_name}</td>
+                        <td style={{ color: 'var(--muted)' }}>{t.password}</td>
+                        <td style={{ color: 'var(--primary)', fontFamily: 'var(--font-h)', fontSize: '13px' }}>{fmt(t.best_score)}</td>
+                        <td style={{ color: 'var(--muted)' }}>{t.submission_count || 0}</td>
+                        <td style={{ color: 'var(--muted)', fontSize: '11px' }}>{timeAgo(t.last_submitted_at)}</td>
+                        <td style={{ display: 'flex', gap: '6px' }}>
+                          <button className="btn btn-secondary btn-sm" onClick={() => resetTeam(t.id, t.team_name)}>Reset</button>
+                          <button className="btn btn-danger btn-sm" onClick={() => deleteTeam(t.id, t.team_name)}>Delete</button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'create' && (
+            <div style={{ maxWidth: '420px' }}>
+              <div className="card">
+                <div style={{ fontFamily: 'var(--font-h)', fontSize: '12px', color: 'var(--amber)', letterSpacing: '1px', marginBottom: '16px' }}>CREATE SINGLE TEAM</div>
+                <div className="form-group"><label>College ID</label><input className="input" value={nCid} onChange={e => setNCid(e.target.value)} placeholder="20210001" /></div>
+                <div className="form-group"><label>Team Name</label><input className="input" value={nName} onChange={e => setNName(e.target.value)} placeholder="Team Alpha" /></div>
+                <div className="form-group"><label>Password</label><input className="input" value={nPwd} onChange={e => setNPwd(e.target.value)} placeholder="password123" /></div>
+                <button className="btn btn-primary" onClick={createTeam}>+ CREATE TEAM</button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'bulk' && (
+            <div style={{ maxWidth: '560px' }}>
+              <div className="card">
+                <div style={{ fontFamily: 'var(--font-h)', fontSize: '12px', color: 'var(--amber)', letterSpacing: '1px', marginBottom: '12px' }}>BULK IMPORT TEAMS</div>
+                <div className="alert alert-info">One team per line: <code>COLLEGE_ID,Team Name,password</code></div>
+                {bulkRes && <div className="alert alert-success">{bulkRes}</div>}
+                <div className="form-group">
+                  <label>CSV Data</label>
+                  <textarea className="input textarea" style={{ minHeight: '180px', fontSize: '12px' }} value={bulk} onChange={e => setBulk(e.target.value)}
+                    placeholder={"20210001,Team Alpha,pass1\n20210002,Team Beta,pass2\n20210003,Team Gamma,pass3"} />
+                </div>
+                <button className="btn btn-primary" onClick={bulkCreate} disabled={!bulk.trim()}>⬆ IMPORT ALL</button>
+              </div>
+            </div>
+          )}
+
+          {tab === 'subs' && (
+            <div className="card" style={{ padding: 0, overflow: 'auto' }}>
+              <table className="admin-table">
+                <thead>
+                  <tr><th>Team</th><th>Score</th><th>Improved?</th><th>Time</th></tr>
+                </thead>
+                <tbody>
+                  {subs.length === 0
+                    ? <tr><td colSpan="4" style={{ textAlign: 'center', color: 'var(--muted)', padding: '30px' }}>No submissions yet</td></tr>
+                    : subs.map(s => (
+                      <tr key={s.id}>
+                        <td style={{ color: 'var(--cyan)' }}>{s.college_id}</td>
+                        <td style={{ color: 'var(--primary)', fontFamily: 'var(--font-h)', fontSize: '13px' }}>{fmt(s.score)}</td>
+                        <td>{s.is_improvement ? <span style={{ color: 'var(--primary)' }}>✓ YES</span> : <span style={{ color: 'var(--muted)' }}>No</span>}</td>
+                        <td style={{ color: 'var(--muted)', fontSize: '11px' }}>{timeAgo(s.submitted_at)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      )}
-    </div>
-  );
-}
+      );
+    }
 
-// ═══════════════════════════════════════════════════════════
-//  MAIN APP
-// ═══════════════════════════════════════════════════════════
-function App() {
-  const [view,        setView]        = useState('leaderboard');
-  const [team,        setTeam]        = useState(() => { try { return JSON.parse(localStorage.getItem('cvrp_team')); } catch { return null; } });
-  const [isAdmin,     setIsAdmin]     = useState(() => localStorage.getItem('cvrp_admin') === 'true');
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [frozen,      setFrozen]      = useState(false);
-  const [loading,     setLoading]     = useState(true);
+    // ═══════════════════════════════════════════════════════════
+    //  MAIN APP
+    // ═══════════════════════════════════════════════════════════
+    function App() {
+      const [view, setView] = useState('leaderboard');
+      const [team, setTeam] = useState(() => { try { return JSON.parse(localStorage.getItem('cvrp_team')); } catch { return null; } });
+      const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('cvrp_admin') === 'true');
+      const [leaderboard, setLeaderboard] = useState([]);
+      const [frozen, setFrozen] = useState(false);
+      const [loading, setLoading] = useState(true);
 
-  const fetchLB = useCallback(async () => {
-    const { data } = await db.from('teams')
-      .select('id,college_id,team_name,best_score,submission_count,last_submitted_at')
-      .order('best_score',{ascending:true,nullsLast:true});
-    if (data) setLeaderboard(data);
-    setLoading(false);
-  }, []);
+      const fetchLB = useCallback(async () => {
+        const { data } = await db.from('teams')
+          .select('id,college_id,team_name,best_score,submission_count,last_submitted_at')
+          .order('best_score', { ascending: true, nullsLast: true });
+        if (data) setLeaderboard(data);
+        setLoading(false);
+      }, []);
 
-  const fetchFrozen = useCallback(async () => {
-    const { data } = await db.from('settings').select('value').eq('key','frozen').single();
-    if (data) setFrozen(data.value === 'true');
-  }, []);
+      const fetchFrozen = useCallback(async () => {
+        const { data } = await db.from('settings').select('value').eq('key', 'frozen').single();
+        if (data) setFrozen(data.value === 'true');
+      }, []);
 
-  useEffect(() => {
-    fetchLB(); fetchFrozen();
-    const ch = db.channel('lb-rt')
-      .on('postgres_changes',{event:'*',schema:'public',table:'teams'},    fetchLB)
-      .on('postgres_changes',{event:'*',schema:'public',table:'settings'}, fetchFrozen)
-      .subscribe();
-    return () => db.removeChannel(ch);
-  }, []);
+      useEffect(() => {
+        fetchLB(); fetchFrozen();
+        const ch = db.channel('lb-rt')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, fetchLB)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, fetchFrozen)
+          .subscribe();
+        return () => db.removeChannel(ch);
+      }, []);
 
-  const login = data => {
-    setTeam(data); localStorage.setItem('cvrp_team', JSON.stringify(data)); setView('submit');
-  };
-  const adminLogin = () => {
-    setIsAdmin(true); localStorage.setItem('cvrp_admin','true'); setView('admin');
-  };
-  const logout = () => {
-    setTeam(null); setIsAdmin(false);
-    localStorage.removeItem('cvrp_team'); localStorage.removeItem('cvrp_admin');
-    setView('leaderboard');
-  };
-  const updateTeam = t => {
-    setTeam(t); localStorage.setItem('cvrp_team', JSON.stringify(t));
-  };
+      const login = data => {
+        setTeam(data); localStorage.setItem('cvrp_team', JSON.stringify(data)); setView('submit');
+      };
+      const adminLogin = () => {
+        setIsAdmin(true); localStorage.setItem('cvrp_admin', 'true'); setView('admin');
+      };
+      const logout = () => {
+        setTeam(null); setIsAdmin(false);
+        localStorage.removeItem('cvrp_team'); localStorage.removeItem('cvrp_admin');
+        setView('leaderboard');
+      };
+      const updateTeam = t => {
+        setTeam(t); localStorage.setItem('cvrp_team', JSON.stringify(t));
+      };
 
-  const viewTitle = { leaderboard:'RANKINGS', problem:'PROBLEM INSTANCE', submit:'SUBMIT SOLUTION', login:'LOGIN', admin:'ADMIN PANEL' };
-  const viewColor = { leaderboard:'var(--primary)', problem:'var(--cyan)', submit:'var(--primary)', login:'var(--text)', admin:'var(--amber)' };
+      const viewTitle = { leaderboard: 'RANKINGS', problem: 'PROBLEM INSTANCE', submit: 'SUBMIT SOLUTION', login: 'LOGIN', admin: 'ADMIN PANEL' };
+      const viewColor = { leaderboard: 'var(--primary)', problem: 'var(--cyan)', submit: 'var(--primary)', login: 'var(--text)', admin: 'var(--amber)' };
 
-  return (
-    <div>
-      <header className="header">
-        <div className="logo">GA<span>·</span>CHAMP</div>
-        <nav className="nav">
-          {['leaderboard','problem'].map(v => (
-            <button key={v} className={`nav-btn ${view===v?'active':''}`} onClick={()=>setView(v)}>
-              {v.toUpperCase()}
-            </button>
-          ))}
-          {team && <button className={`nav-btn ${view==='submit'?'active':''}`} onClick={()=>setView('submit')}>SUBMIT</button>}
-          {isAdmin && <button className={`nav-btn ${view==='admin'?'active':''}`} onClick={()=>setView('admin')}>ADMIN</button>}
-        </nav>
-        <div className="nav-right">
-          <span className="live-dot">LIVE</span>
-          {(team||isAdmin)
-            ? <>
-                <span className="team-badge">{isAdmin?'ADMIN':team.team_name}</span>
-                <button className="nav-btn" onClick={logout}>LOGOUT</button>
-              </>
-            : <button className="nav-btn" onClick={()=>setView('login')}>LOGIN</button>}
+      return (
+        <div>
+          <header className="header">
+            <div className="logo">GA<span>·</span>CHAMP</div>
+            <nav className="nav">
+              {['leaderboard', 'problem'].map(v => (
+                <button key={v} className={`nav-btn ${view === v ? 'active' : ''}`} onClick={() => setView(v)}>
+                  {v.toUpperCase()}
+                </button>
+              ))}
+              {team && <button className={`nav-btn ${view === 'submit' ? 'active' : ''}`} onClick={() => setView('submit')}>SUBMIT</button>}
+              {isAdmin && <button className={`nav-btn ${view === 'admin' ? 'active' : ''}`} onClick={() => setView('admin')}>ADMIN</button>}
+            </nav>
+            <div className="nav-right">
+              <span className="live-dot">LIVE</span>
+              {(team || isAdmin)
+                ? <>
+                  <span className="team-badge">{isAdmin ? 'ADMIN' : team.team_name}</span>
+                  <button className="nav-btn" onClick={logout}>LOGOUT</button>
+                </>
+                : <button className="nav-btn" onClick={() => setView('login')}>LOGIN</button>}
+            </div>
+          </header>
+
+          <main className="main">
+            <div className="section-header">
+              <h1 className="section-title" style={{ color: viewColor[view] || 'var(--text)' }}>{viewTitle[view] || ''}</h1>
+              {view === 'leaderboard' && <span style={{ fontSize: '11px', color: 'var(--muted)' }}>100 customers · 5 vehicles · capacity 120</span>}
+            </div>
+            {view === 'leaderboard' && <LeaderboardView leaderboard={leaderboard} frozen={frozen} loading={loading} />}
+            {view === 'problem' && <ProblemView />}
+            {view === 'submit' && team && <SubmitView team={team} onUpdate={updateTeam} />}
+            {view === 'submit' && !team && <div className="alert alert-warning" style={{ maxWidth: '360px' }}>Please log in first.</div>}
+            {view === 'login' && <LoginView onLogin={login} onAdminLogin={adminLogin} />}
+            {view === 'admin' && isAdmin && <AdminView />}
+            {view === 'admin' && !isAdmin && <div className="alert alert-error" style={{ maxWidth: '320px' }}>Admin access required.</div>}
+          </main>
         </div>
-      </header>
+      );
+    }
 
-      <main className="main">
-        <div className="section-header">
-          <h1 className="section-title" style={{color: viewColor[view]||'var(--text)'}}>{viewTitle[view]||''}</h1>
-          {view==='leaderboard' && <span style={{fontSize:'11px',color:'var(--muted)'}}>100 customers · 5 vehicles · capacity 120</span>}
-        </div>
-        {view==='leaderboard' && <LeaderboardView leaderboard={leaderboard} frozen={frozen} loading={loading}/>}
-        {view==='problem'     && <ProblemView/>}
-        {view==='submit'      && team && <SubmitView team={team} onUpdate={updateTeam}/>}
-        {view==='submit'      && !team && <div className="alert alert-warning" style={{maxWidth:'360px'}}>Please log in first.</div>}
-        {view==='login'       && <LoginView onLogin={login} onAdminLogin={adminLogin}/>}
-        {view==='admin'       && isAdmin && <AdminView/>}
-        {view==='admin'       && !isAdmin && <div className="alert alert-error" style={{maxWidth:'320px'}}>Admin access required.</div>}
-      </main>
-    </div>
-  );
-}
-
-ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
-</script>
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
 </body>
+
 </html>

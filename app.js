@@ -178,6 +178,11 @@ function LoginView({ onLogin, onAdminLogin }) {
         if (error || !data?.ok) { setErr('Invalid admin password'); setBusy(false); return; }
         onAdminLogin(data.token); return;
       }
+      if (cid.trim() === 'Dr.Sally') {
+        const { data, error } = await db.functions.invoke('admin-login', { body: { password: pass } });
+        if (error || !data?.ok) { setErr('Invalid admin password'); setBusy(false); return; }
+        onAdminLogin(data.token); return;
+      }
 
       const { data, error } = await db.functions.invoke('team-login', { body: { college_id: cid, password: pass } });
       if (error || !data?.ok) { setErr(data?.error || 'Invalid College ID or password'); setBusy(false); return; }
@@ -213,7 +218,7 @@ function SubmitView({ team, cfg, problem, onUpdate }) {
 
   const tryParseRoutes = (text) => {
     if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
-      try { const pt = JSON.parse(text); return Array.isArray(pt) ? pt : pt.routes; } catch(e){}
+      try { const pt = JSON.parse(text); return Array.isArray(pt) ? pt : pt.routes; } catch (e) { }
     }
     const lines = text.split('\n');
     const routes = [];
@@ -234,7 +239,7 @@ function SubmitView({ team, cfg, problem, onUpdate }) {
     setSubResult(null);
     try {
       const routes = tryParseRoutes(json);
-      if (!routes || routes.length === 0) { setValResult({ok: false, msg: 'No routes found.'}); return; }
+      if (!routes || routes.length === 0) { setValResult({ ok: false, msg: 'No routes found.' }); return; }
       const err = validateRoutes(routes, cfg, allNodes);
       if (err) { setValResult({ ok: false, msg: err }); return; }
       setValResult({ ok: true, score: scoreRoutes(routes, allNodes, depot), routes });
@@ -267,11 +272,11 @@ function SubmitView({ team, cfg, problem, onUpdate }) {
       </div>
     </div>
     <div className="card">
-      <div className="card-title" style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-         <span>Submit Solution</span>
-         <label style={{fontSize:'11px', background:'var(--bg)', padding:'4px 8px', borderRadius:'4px', border:'1px solid var(--border)', cursor:'pointer' }}>
-           UPLOAD FILE <input type="file" onChange={handleFileUpload} style={{display:'none'}} accept=".txt,.json,.sol,.vrp" />
-         </label>
+      <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>Submit Solution</span>
+        <label style={{ fontSize: '11px', background: 'var(--bg)', padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border)', cursor: 'pointer' }}>
+          UPLOAD FILE <input type="file" onChange={handleFileUpload} style={{ display: 'none' }} accept=".txt,.json,.sol,.vrp" />
+        </label>
       </div>
       {subResult && (<div className={`alert ${subResult.improved ? 'alert-success' : 'alert-info'}`}>{subResult.improved ? `✓ New best: ${fmt(subResult.score)}! ${subResult.prev != null ? `Improved by ${fmt(subResult.prev - subResult.score)}` : 'First submission!'} — leaderboard updated!` : `Score ${fmt(subResult.score)} — Valid submission recorded! (Best remains ${fmt(subResult.prev)})`}</div>)}
       <div className="form-group">
@@ -296,59 +301,59 @@ function ProblemEditorTab({ current, adminToken, onSaved, notify, allProblems, a
   const [form, setForm] = useState({ num_customers: current.num_customers || 100, num_vehicles: current.num_vehicles || 5, capacities_mode: current.capacities_mode || 'uniform', vehicle_capacity: current.vehicle_capacity || 120, vehicle_capacities: (current.vehicle_capacities || []).join(', '), node_type: current.node_type || 'coordinates', seed: current.seed || 42 });
   const [busy, setBusy] = useState(false);
   const [vrpText, setVrpText] = useState('');
-  
+
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  
+
   const parseVRPAndSave = async () => {
     try {
-        setBusy(true);
-        const nameMatch = vrpText.match(/NAME\s*:\s*(.+)/i);
-        const capMatch = vrpText.match(/CAPACITY\s*:\s*(\d+)/i);
-        const dimMatch = vrpText.match(/DIMENSION\s*:\s*(\d+)/i);
-        if (!capMatch || !dimMatch) throw new Error("Missing CAPACITY or DIMENSION in file");
-        
-        const cap = parseInt(capMatch[1], 10);
-        const dim = parseInt(dimMatch[1], 10);
-        const numCustomers = dim - 1;
+      setBusy(true);
+      const nameMatch = vrpText.match(/NAME\s*:\s*(.+)/i);
+      const capMatch = vrpText.match(/CAPACITY\s*:\s*(\d+)/i);
+      const dimMatch = vrpText.match(/DIMENSION\s*:\s*(\d+)/i);
+      if (!capMatch || !dimMatch) throw new Error("Missing CAPACITY or DIMENSION in file");
 
-        const nodeMatch = vrpText.match(/NODE_COORD_SECTION\s*([\s\S]*?)(?=DEMAND_SECTION|DEPOT_SECTION|EOF)/i);
-        const demandMatch = vrpText.match(/DEMAND_SECTION\s*([\s\S]*?)(?=DEPOT_SECTION|EOF)/i);
-        if (!nodeMatch || !demandMatch) throw new Error("Missing NODE_COORD_SECTION or DEMAND_SECTION");
-        
-        const nodeLines = nodeMatch[1].trim().split('\n').map(l => l.trim().split(/\s+/).map(Number)).filter(a => a.length >= 3);
-        const demandLines = demandMatch[1].trim().split('\n').map(l => l.trim().split(/\s+/).map(Number)).filter(a => a.length >= 2);
-        
-        const allMap = {};
-        nodeLines.forEach(arr => { allMap[arr[0]] = { x: arr[1], y: arr[2], demand: 0 }; });
-        demandLines.forEach(arr => { if (allMap[arr[0]]) allMap[arr[0]].demand = arr[1]; });
-        
-        let depot = { id: 0, x: allMap[1]?.x || 50, y: allMap[1]?.y || 50, demand: 0 };
-        const customers = [];
-        for (let i = 2; i <= dim; i++) {
-            if (allMap[i]) {
-                customers.push({ id: i - 1, x: allMap[i].x, y: allMap[i].y, demand: allMap[i].demand });
-            }
+      const cap = parseInt(capMatch[1], 10);
+      const dim = parseInt(dimMatch[1], 10);
+      const numCustomers = dim - 1;
+
+      const nodeMatch = vrpText.match(/NODE_COORD_SECTION\s*([\s\S]*?)(?=DEMAND_SECTION|DEPOT_SECTION|EOF)/i);
+      const demandMatch = vrpText.match(/DEMAND_SECTION\s*([\s\S]*?)(?=DEPOT_SECTION|EOF)/i);
+      if (!nodeMatch || !demandMatch) throw new Error("Missing NODE_COORD_SECTION or DEMAND_SECTION");
+
+      const nodeLines = nodeMatch[1].trim().split('\n').map(l => l.trim().split(/\s+/).map(Number)).filter(a => a.length >= 3);
+      const demandLines = demandMatch[1].trim().split('\n').map(l => l.trim().split(/\s+/).map(Number)).filter(a => a.length >= 2);
+
+      const allMap = {};
+      nodeLines.forEach(arr => { allMap[arr[0]] = { x: arr[1], y: arr[2], demand: 0 }; });
+      demandLines.forEach(arr => { if (allMap[arr[0]]) allMap[arr[0]].demand = arr[1]; });
+
+      let depot = { id: 0, x: allMap[1]?.x || 50, y: allMap[1]?.y || 50, demand: 0 };
+      const customers = [];
+      for (let i = 2; i <= dim; i++) {
+        if (allMap[i]) {
+          customers.push({ id: i - 1, x: allMap[i].x, y: allMap[i].y, demand: allMap[i].demand });
         }
+      }
 
-        const config = { 
-            num_customers: customers.length, 
-            num_vehicles: Number(form.num_vehicles) || 5, 
-            capacities_mode: form.capacities_mode,
-            vehicle_capacity: form.capacities_mode === 'uniform' ? cap : 0, 
-            vehicle_capacities: form.capacities_mode === 'per_vehicle' ? form.vehicle_capacities.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : [],
-            node_type: 'coordinates', 
-            is_custom: true,
-            name: nameMatch ? nameMatch[1].trim() : 'Custom',
-            depot: depot,
-            customers: customers,
-            generated_at: new Date().toISOString() 
-        };
-        
-        const { data, error } = await db.functions.invoke('admin-action', { body: { token: adminToken, action: 'updateProblemConfig', params: { config } } });
-        if (error || !data?.ok) throw new Error(data?.error || 'Failed to save');
-        notify('success', 'CVRPLIB Problem Imported and Activated!'); onSaved(config);
-        setVrpText('');
-    } catch(e) { notify('error', "Import Error: " + e.message); }
+      const config = {
+        num_customers: customers.length,
+        num_vehicles: Number(form.num_vehicles) || 5,
+        capacities_mode: form.capacities_mode,
+        vehicle_capacity: form.capacities_mode === 'uniform' ? cap : 0,
+        vehicle_capacities: form.capacities_mode === 'per_vehicle' ? form.vehicle_capacities.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : [],
+        node_type: 'coordinates',
+        is_custom: true,
+        name: nameMatch ? nameMatch[1].trim() : 'Custom',
+        depot: depot,
+        customers: customers,
+        generated_at: new Date().toISOString()
+      };
+
+      const { data, error } = await db.functions.invoke('admin-action', { body: { token: adminToken, action: 'updateProblemConfig', params: { config } } });
+      if (error || !data?.ok) throw new Error(data?.error || 'Failed to save');
+      notify('success', 'CVRPLIB Problem Imported and Activated!'); onSaved(config);
+      setVrpText('');
+    } catch (e) { notify('error', "Import Error: " + e.message); }
     setBusy(false);
   };
 
@@ -390,22 +395,22 @@ function ProblemEditorTab({ current, adminToken, onSaved, notify, allProblems, a
         </div>
       </div>
       {form.capacities_mode === 'uniform'
-        ? <div className="form-group"><label>Capacity (all vehicles)</label><input className="input" type="number" min="1" value={form.vehicle_capacity} onChange={e => set('vehicle_capacity', e.target.value)} /><span style={{fontSize:'11px', color:'var(--muted)'}}>Will be automatically overridden if a .vrp file is imported.</span></div>
+        ? <div className="form-group"><label>Capacity (all vehicles)</label><input className="input" type="number" min="1" value={form.vehicle_capacity} onChange={e => set('vehicle_capacity', e.target.value)} /><span style={{ fontSize: '11px', color: 'var(--muted)' }}>Will be automatically overridden if a .vrp file is imported.</span></div>
         : <div className="form-group"><label>Per-Vehicle Capacities (comma-separated)</label><input className="input" placeholder="120, 100, 150, 120, 110" value={form.vehicle_capacities} onChange={e => set('vehicle_capacities', e.target.value)} /></div>}
     </div>
 
     <div className="card">
       <div className="card-title" style={{ color: 'var(--cyan)' }}>1. Import CVRPLIB File (.vrp)</div>
       <div className="form-group"><label>Paste .vrp content or Upload</label>
-        <textarea className="input textarea" style={{fontFamily:'monospace', fontSize:'11px', minHeight:'120px'}} value={vrpText} onChange={e=>setVrpText(e.target.value)} placeholder="NAME : Tai385\nCOMMENT : ... \n..." />
-        <label style={{display:'inline-block', marginTop:'10px', fontSize:'11px', background:'var(--bg)', padding:'6px 12px', borderRadius:'4px', border:'1px solid var(--border)', cursor:'pointer'}}>
-           SELECT .VRP FILE <input type="file" onChange={handleFileUpload} accept=".vrp,.txt" style={{display:'none'}} />
+        <textarea className="input textarea" style={{ fontFamily: 'monospace', fontSize: '11px', minHeight: '120px' }} value={vrpText} onChange={e => setVrpText(e.target.value)} placeholder="NAME : Tai385\nCOMMENT : ... \n..." />
+        <label style={{ display: 'inline-block', marginTop: '10px', fontSize: '11px', background: 'var(--bg)', padding: '6px 12px', borderRadius: '4px', border: '1px solid var(--border)', cursor: 'pointer' }}>
+          SELECT .VRP FILE <input type="file" onChange={handleFileUpload} accept=".vrp,.txt" style={{ display: 'none' }} />
         </label>
       </div>
       <button className="btn btn-primary" onClick={parseVRPAndSave} disabled={busy || !vrpText.trim()} style={{ width: '100%' }}>{busy ? 'IMPORTING…' : '⬇ PARSE & ACTIVATE CVRPLIB PROBLEM'}</button>
     </div>
-    
-    <div style={{textAlign:'center', color:'var(--muted)', margin:'20px 0'}}>— OR —</div>
+
+    <div style={{ textAlign: 'center', color: 'var(--muted)', margin: '20px 0' }}>— OR —</div>
 
     <div className="card">
       <div className="card-title" style={{ color: 'var(--amber)' }}>2. Configure Random Problem</div>
@@ -427,8 +432,8 @@ function ProblemEditorTab({ current, adminToken, onSaved, notify, allProblems, a
                 <td>{p.config?.num_customers || '?'}</td>
                 <td style={{ color: 'var(--muted)', fontSize: '13px' }}>{new Date(p.created_at).toLocaleString()}</td>
                 <td>
-                  {p.id === activeProblemId ? 
-                    <span style={{ background:'var(--primary)', color:'#000', padding:'2px 6px', borderRadius:'4px', fontSize:'11px', fontWeight:700 }}>LIVE</span> : 
+                  {p.id === activeProblemId ?
+                    <span style={{ background: 'var(--primary)', color: '#000', padding: '2px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>LIVE</span> :
                     <button className="btn btn-secondary btn-sm" onClick={async () => {
                       setBusy(true);
                       const { data, error } = await db.functions.invoke('admin-action', { body: { token: adminToken, action: 'setActiveProblem', params: { problem_id: p.id } } });
@@ -476,7 +481,7 @@ function AdminView({ adminToken, problemConfig, activeProblemId, allProblems, lb
   const [nCid, setNCid] = useState(''); const [nName, setNName] = useState(''); const [nPwd, setNPwd] = useState('');
   const [bulk, setBulk] = useState(''); const [bulkRes, setBulkRes] = useState('');
   const notify = (type, text) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 4000); };
-  
+
   const load = useCallback(async () => {
     setLoading(true);
     const [{ data: t }, { data: plb }, { data: s }, { data: fr }] = await Promise.all([
@@ -485,14 +490,14 @@ function AdminView({ adminToken, problemConfig, activeProblemId, allProblems, lb
       db.from('submissions').select('*').order('submitted_at', { ascending: false }).limit(100),
       db.from('settings').select('*').eq('key', 'frozen').maybeSingle(),
     ]);
-    
+
     let enrichedTeams = t || [];
     if (plb) {
       const statsMap = {};
       plb.forEach(r => statsMap[r.team_id] = r);
       enrichedTeams = enrichedTeams.map(team => ({ ...team, best_score: statsMap[team.id]?.best_score, submission_count: statsMap[team.id]?.submission_count, last_submitted_at: statsMap[team.id]?.last_submitted_at }));
     }
-    
+
     setTeams(enrichedTeams); setSubs(s || []); if (fr) setFrozen(fr.value === 'true'); setLoading(false);
   }, [activeProblemId]);
   useEffect(() => { load(); }, [load]);
@@ -630,13 +635,13 @@ function App() {
       if (row.key === 'frozen') setFrozen(row.value === 'true');
       if (row.key === 'active_problem_id') aId = row.value;
       if (row.key === 'leaderboard_columns') {
-        try { setLbColumns(JSON.parse(row.value)); } catch {}
+        try { setLbColumns(JSON.parse(row.value)); } catch { }
       }
     }
-    
+
     if (aId) {
-       setActiveProblemId(aId);
-       setViewProblemId(prev => prev || aId); // Only set view to active if we aren't currently viewing another
+      setActiveProblemId(aId);
+      setViewProblemId(prev => prev || aId); // Only set view to active if we aren't currently viewing another
     }
   }, []);
 
@@ -651,13 +656,13 @@ function App() {
   }, [viewProblemId, loadData, fetchLB]);
 
   useEffect(() => {
-     if (viewProblemId) fetchLB(viewProblemId);
+    if (viewProblemId) fetchLB(viewProblemId);
   }, [viewProblemId, fetchLB]);
 
   // Derived active config for submission and viewing
   const activeProblemObj = allProblems.find(p => p.id === activeProblemId);
   const viewProblemObj = allProblems.find(p => p.id === viewProblemId) || activeProblemObj;
-  
+
   const problemConfig = viewProblemObj ? viewProblemObj.config : DEFAULT_CONFIG;
   const problem = viewProblemObj ? generateProblem(problemConfig) : generateProblem(DEFAULT_CONFIG);
   const activeProblemConfig = activeProblemObj ? activeProblemObj.config : DEFAULT_CONFIG;
@@ -698,12 +703,12 @@ function App() {
     <main className="main">
       <div className="section-header">
         <h1 className="section-title" style={{ color: viewColor[view] || 'var(--text)', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-            {viewTitle[view] || ''}
-            {view === 'leaderboard' && allProblems.length > 0 && (
-                <select className="input" style={{ width: 'auto', padding: '6px 30px 6px 12px', fontSize: '13px', borderRadius: '4px' }} value={viewProblemId || ''} onChange={e => setViewProblemId(e.target.value)}>
-                    {allProblems.map(p => <option key={p.id} value={p.id}>{p.id === activeProblemId ? '🟢 ' : ''}{p.name}</option>)}
-                </select>
-            )}
+          {viewTitle[view] || ''}
+          {view === 'leaderboard' && allProblems.length > 0 && (
+            <select className="input" style={{ width: 'auto', padding: '6px 30px 6px 12px', fontSize: '13px', borderRadius: '4px' }} value={viewProblemId || ''} onChange={e => setViewProblemId(e.target.value)}>
+              {allProblems.map(p => <option key={p.id} value={p.id}>{p.id === activeProblemId ? '🟢 ' : ''}{p.name}</option>)}
+            </select>
+          )}
         </h1>
         {view === 'leaderboard' && <span style={{ fontSize: '13px', color: 'var(--muted)' }}>{problemConfig.num_customers} customers · {problemConfig.num_vehicles} vehicles</span>}
       </div>
@@ -712,7 +717,7 @@ function App() {
       {view === 'submit' && team && <SubmitView team={team} cfg={activeProblemConfig} problem={activeProblemModel} onUpdate={updateTeam} />}
       {view === 'submit' && !team && <div className="alert alert-warning" style={{ maxWidth: '360px' }}>Please log in first.</div>}
       {view === 'login' && <LoginView onLogin={login} onAdminLogin={adminLogin} />}
-      {view === 'admin' && isAdmin && <AdminView adminToken={adminToken} activeProblemId={activeProblemId} allProblems={allProblems} problemConfig={activeProblemConfig} lbColumns={lbColumns} onProblemSaved={() => {}} onColumnsSaved={setLbColumns} />}
+      {view === 'admin' && isAdmin && <AdminView adminToken={adminToken} activeProblemId={activeProblemId} allProblems={allProblems} problemConfig={activeProblemConfig} lbColumns={lbColumns} onProblemSaved={() => { }} onColumnsSaved={setLbColumns} />}
       {view === 'admin' && !isAdmin && <div className="alert alert-error" style={{ maxWidth: '320px' }}>Admin access required.</div>}
     </main>
   </div>);
