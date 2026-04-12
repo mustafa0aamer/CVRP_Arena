@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CVRP·ARENA — CVRP Arena</title>
+  <meta name="description" content="Live leaderboard for the Genetic Algorithm CVRP competition." />
+
+  <!-- Favicon -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- React 18 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel (JSX transpiler — no build step needed) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Supabase JS client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+
+  <!-- Public config (SUPABASE_URL + SUPABASE_ANON_KEY only — no passwords) -->
+  <script src="config.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <!-- Main application (loaded last so globals from config.js are available) -->
+  <script type="text/babel" src="app.js"></script>
+</body>
+</html>

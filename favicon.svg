@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="12" fill="#020209"/>
+  <!-- Depot square -->
+  <rect x="27" y="27" width="10" height="10" rx="2" fill="#00ff88"/>
+  <!-- Route lines -->
+  <line x1="32" y1="32" x2="10" y2="14" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+  <line x1="32" y1="32" x2="54" y2="14" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+  <line x1="32" y1="32" x2="48" y2="52" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+  <line x1="32" y1="32" x2="16" y2="52" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+  <line x1="32" y1="32" x2="8"  y2="38" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"/>
+  <!-- Customer nodes -->
+  <circle cx="10" cy="14" r="4" fill="#00d4ff"/>
+  <circle cx="54" cy="14" r="4" fill="#00d4ff"/>
+  <circle cx="48" cy="52" r="4" fill="#00d4ff"/>
+  <circle cx="16" cy="52" r="4" fill="#00d4ff"/>
+  <circle cx="8"  cy="38" r="4" fill="#00d4ff"/>
+</svg>
