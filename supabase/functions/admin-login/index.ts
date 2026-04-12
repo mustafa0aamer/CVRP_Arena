@@ -19,8 +19,9 @@ serve(async (req) => {
 
     const ADMIN_PASSWORD    = Deno.env.get("ADMIN_PASSWORD") ?? "";
     const DR_ADMIN_PASSWORD = Deno.env.get("DR_ADMIN_PASSWORD") ?? "";
+    const DR_SALLY_PASSWORD = Deno.env.get("DR_SALLY_PASSWORD") ?? "";
 
-    const ok = (password === ADMIN_PASSWORD || password === DR_ADMIN_PASSWORD) && password.length > 0;
+    const ok = (password === ADMIN_PASSWORD || password === DR_ADMIN_PASSWORD || password === DR_SALLY_PASSWORD) && password.length > 0;
 
     if (!ok) {
       return new Response(JSON.stringify({ ok: false }), {
