@@ -292,7 +292,7 @@ function SubmitView({ team, cfg, problem, onUpdate }) {
 }
 
 // ── ProblemEditorTab ──────────────────────────────────────────
-function ProblemEditorTab({ current, adminToken, onSaved, notify }) {
+function ProblemEditorTab({ current, adminToken, onSaved, notify, allProblems, activeProblemId }) {
   const [form, setForm] = useState({ num_customers: current.num_customers || 100, num_vehicles: current.num_vehicles || 5, capacities_mode: current.capacities_mode || 'uniform', vehicle_capacity: current.vehicle_capacity || 120, vehicle_capacities: (current.vehicle_capacities || []).join(', '), node_type: current.node_type || 'coordinates', seed: current.seed || 42 });
   const [busy, setBusy] = useState(false);
   const [vrpText, setVrpText] = useState('');
@@ -368,9 +368,9 @@ function ProblemEditorTab({ current, adminToken, onSaved, notify }) {
     if (error || !data?.ok) { notify('error', data?.error || 'Failed to save'); setBusy(false); return; }
     notify('success', 'Problem generated and activated!'); onSaved(config); setBusy(false);
   };
-  return (<div style={{ maxWidth: '560px' }}>
+  return (<div style={{ maxWidth: '640px' }}>
     <div className="card">
-      <div className="card-title" style={{ color: 'var(--amber)' }}>Current Active Problem</div>
+      <div className="card-title" style={{ color: 'var(--amber)' }}>Current Active Problem Configuration</div>
       <div style={{ fontSize: '14px', color: 'var(--muted)', lineHeight: '2.2' }}>
         <div>Name: <span style={{ color: 'var(--text)', fontWeight: 600 }}>{current.name || 'Random'}</span></div>
         <div>Customers: <span style={{ color: 'var(--text)', fontWeight: 600 }}>{current.num_customers}</span></div>
@@ -413,6 +413,37 @@ function ProblemEditorTab({ current, adminToken, onSaved, notify }) {
       <div className="form-group"><label>Random Seed</label><input className="input" type="number" value={form.seed} onChange={e => set('seed', e.target.value)} /></div>
       <button className="btn btn-secondary" onClick={handleGenerate} disabled={busy} style={{ width: '100%' }}>{busy ? 'GENERATING…' : '🎲 GENERATE RANDOM INSTANCE'}</button>
     </div>
+
+    <div className="card">
+      <div className="card-title" style={{ color: 'var(--amber)' }}>Problem History & Management</div>
+      <div className="alert alert-info" style={{ marginBottom: '14px' }}>Teams submit solutions to whichever problem is currently marked as ACTIVE.</div>
+      <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+        <table className="admin-table">
+          <thead><tr><th>Name</th><th>Nodes</th><th>Created</th><th>Status</th></tr></thead>
+          <tbody>
+            {(allProblems || []).map(p => (
+              <tr key={p.id}>
+                <td style={{ fontWeight: 600 }}>{p.name}</td>
+                <td>{p.config?.num_customers || '?'}</td>
+                <td style={{ color: 'var(--muted)', fontSize: '13px' }}>{new Date(p.created_at).toLocaleString()}</td>
+                <td>
+                  {p.id === activeProblemId ? 
+                    <span style={{ background:'var(--primary)', color:'#000', padding:'2px 6px', borderRadius:'4px', fontSize:'11px', fontWeight:700 }}>LIVE</span> : 
+                    <button className="btn btn-secondary btn-sm" onClick={async () => {
+                      setBusy(true);
+                      const { data, error } = await db.functions.invoke('admin-action', { body: { token: adminToken, action: 'setActiveProblem', params: { problem_id: p.id } } });
+                      if (error || !data?.ok) notify('error', data?.error || 'Failed to switch');
+                      else notify('success', `Switched active problem to ${p.name}`);
+                      setBusy(false);
+                    }} disabled={busy}>Set Active</button>
+                  }
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>);
 }
 
@@ -440,21 +471,31 @@ function LeaderboardSettingsTab({ columns, adminToken, onSaved, notify }) {
 }
 
 // ── AdminView ─────────────────────────────────────────────────
-function AdminView({ adminToken, problemConfig, lbColumns, onProblemSaved, onColumnsSaved }) {
+function AdminView({ adminToken, problemConfig, activeProblemId, allProblems, lbColumns, onProblemSaved, onColumnsSaved }) {
   const [tab, setTab] = useState('teams'); const [teams, setTeams] = useState([]); const [subs, setSubs] = useState([]); const [frozen, setFrozen] = useState(false); const [loading, setLoading] = useState(true); const [msg, setMsg] = useState(null); const [expanded, setExpanded] = useState({});
   const [nCid, setNCid] = useState(''); const [nName, setNName] = useState(''); const [nPwd, setNPwd] = useState('');
   const [bulk, setBulk] = useState(''); const [bulkRes, setBulkRes] = useState('');
   const notify = (type, text) => { setMsg({ type, text }); setTimeout(() => setMsg(null), 4000); };
+  
   const load = useCallback(async () => {
     setLoading(true);
-    const [{ data: t }, { data: s }, { data: fr }] = await Promise.all([
-      db.from('team_public').select('*').order('best_score', { ascending: true, nullsLast: true }),
+    const [{ data: t }, { data: plb }, { data: s }, { data: fr }] = await Promise.all([
+      db.from('team_public').select('*').order('created_at', { ascending: true }),
+      activeProblemId ? db.from('problem_leaderboards').select('*').eq('problem_id', activeProblemId) : { data: [] },
       db.from('submissions').select('*').order('submitted_at', { ascending: false }).limit(100),
-      db.from('settings').select('*').eq('key', 'frozen').single(),
+      db.from('settings').select('*').eq('key', 'frozen').maybeSingle(),
     ]);
-    setTeams(t || []); setSubs(s || []); if (fr) setFrozen(fr.value === 'true'); setLoading(false);
-  }, []);
-  useEffect(() => { load(); }, []);
+    
+    let enrichedTeams = t || [];
+    if (plb) {
+      const statsMap = {};
+      plb.forEach(r => statsMap[r.team_id] = r);
+      enrichedTeams = enrichedTeams.map(team => ({ ...team, best_score: statsMap[team.id]?.best_score, submission_count: statsMap[team.id]?.submission_count, last_submitted_at: statsMap[team.id]?.last_submitted_at }));
+    }
+    
+    setTeams(enrichedTeams); setSubs(s || []); if (fr) setFrozen(fr.value === 'true'); setLoading(false);
+  }, [activeProblemId]);
+  useEffect(() => { load(); }, [load]);
   const adminAction = async (action, params) => {
     const { data, error } = await db.functions.invoke('admin-action', { body: { token: adminToken, action, params } });
     if (error || !data?.ok) { notify('error', data?.error || 'Action failed'); return false; } return true;
@@ -549,7 +590,7 @@ function AdminView({ adminToken, problemConfig, lbColumns, onProblemSaved, onCol
       </table>
     </div>)}
 
-    {tab === 'problem' && <ProblemEditorTab current={problemConfig} adminToken={adminToken} onSaved={onProblemSaved} notify={notify} />}
+    {tab === 'problem' && <ProblemEditorTab current={problemConfig} adminToken={adminToken} onSaved={onProblemSaved} notify={notify} allProblems={allProblems} activeProblemId={activeProblemId} />}
     {tab === 'lb_cols' && <LeaderboardSettingsTab columns={lbColumns} adminToken={adminToken} onSaved={onColumnsSaved} notify={notify} />}
   </div>);
 }
@@ -560,38 +601,67 @@ function App() {
   const [team, setTeam] = useState(() => { try { return JSON.parse(sessionStorage.getItem('cvrp_team')); } catch { return null; } });
   const [isAdmin, setIsAdmin] = useState(() => !!sessionStorage.getItem('cvrp_admin_token'));
   const [adminToken, setAdminToken] = useState(() => sessionStorage.getItem('cvrp_admin_token') || null);
+  const [allProblems, setAllProblems] = useState([]);
+  const [activeProblemId, setActiveProblemId] = useState(null);
+  const [viewProblemId, setViewProblemId] = useState(null); // Which problem is selected for viewing
   const [leaderboard, setLeaderboard] = useState([]);
   const [frozen, setFrozen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [problemConfig, setProblemConfig] = useState(DEFAULT_CONFIG);
-  const [problem, setProblem] = useState(() => generateProblem(DEFAULT_CONFIG));
   const [lbColumns, setLbColumns] = useState(DEFAULT_COLUMNS);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const fetchLB = useCallback(async () => {
-    const { data } = await db.from('submissions_public').select('id,college_id,team_name,score,submitted_at').order('score', { ascending: true, nullsLast: true });
+  const fetchLB = useCallback(async (pId) => {
+    if (!pId) return;
+    const { data } = await db.from('problem_leaderboards').select('*').eq('problem_id', pId).order('best_score', { ascending: true, nullsLast: true });
     if (data) setLeaderboard(data); setLoading(false);
   }, []);
 
-  const loadSettings = useCallback(async () => {
-    const { data } = await db.from('settings').select('*'); if (!data) return;
-    for (const row of data) {
-      try {
-        if (row.key === 'frozen') setFrozen(row.value === 'true');
-        if (row.key === 'problem_config') { const cfg = JSON.parse(row.value); setProblemConfig(cfg); setProblem(generateProblem(cfg)); }
-        if (row.key === 'leaderboard_columns') setLbColumns(JSON.parse(row.value));
-      } catch { }
+  const loadData = useCallback(async () => {
+    // Load problems
+    const { data: probData } = await db.from('problems').select('*').order('created_at', { ascending: false });
+    if (probData) setAllProblems(probData);
+
+    // Load settings
+    const { data: setts } = await db.from('settings').select('*');
+    if (!setts) return;
+
+    let aId = null;
+    for (const row of setts) {
+      if (row.key === 'frozen') setFrozen(row.value === 'true');
+      if (row.key === 'active_problem_id') aId = row.value;
+      if (row.key === 'leaderboard_columns') {
+        try { setLbColumns(JSON.parse(row.value)); } catch {}
+      }
+    }
+    
+    if (aId) {
+       setActiveProblemId(aId);
+       setViewProblemId(prev => prev || aId); // Only set view to active if we aren't currently viewing another
     }
   }, []);
 
   useEffect(() => {
-    loadSettings(); fetchLB();
+    loadData();
     const ch = db.channel('app-rt')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, fetchLB)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, loadSettings)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'problem_leaderboards' }, () => { if (viewProblemId) fetchLB(viewProblemId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, loadData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'problems' }, loadData)
       .subscribe();
     return () => db.removeChannel(ch);
-  }, []);
+  }, [viewProblemId, loadData, fetchLB]);
+
+  useEffect(() => {
+     if (viewProblemId) fetchLB(viewProblemId);
+  }, [viewProblemId, fetchLB]);
+
+  // Derived active config for submission and viewing
+  const activeProblemObj = allProblems.find(p => p.id === activeProblemId);
+  const viewProblemObj = allProblems.find(p => p.id === viewProblemId) || activeProblemObj;
+  
+  const problemConfig = viewProblemObj ? viewProblemObj.config : DEFAULT_CONFIG;
+  const problem = viewProblemObj ? generateProblem(problemConfig) : generateProblem(DEFAULT_CONFIG);
+  const activeProblemConfig = activeProblemObj ? activeProblemObj.config : DEFAULT_CONFIG;
+  const activeProblemModel = activeProblemObj ? generateProblem(activeProblemConfig) : generateProblem(DEFAULT_CONFIG);
 
   const login = t => { setTeam(t); sessionStorage.setItem('cvrp_team', JSON.stringify(t)); nav('submit'); };
   const adminLogin = token => { setIsAdmin(true); setAdminToken(token); sessionStorage.setItem('cvrp_admin_token', token); nav('admin'); };
@@ -627,15 +697,22 @@ function App() {
 
     <main className="main">
       <div className="section-header">
-        <h1 className="section-title" style={{ color: viewColor[view] || 'var(--text)' }}>{viewTitle[view] || ''}</h1>
+        <h1 className="section-title" style={{ color: viewColor[view] || 'var(--text)', display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            {viewTitle[view] || ''}
+            {view === 'leaderboard' && allProblems.length > 0 && (
+                <select className="input" style={{ width: 'auto', padding: '6px 30px 6px 12px', fontSize: '13px', borderRadius: '4px' }} value={viewProblemId || ''} onChange={e => setViewProblemId(e.target.value)}>
+                    {allProblems.map(p => <option key={p.id} value={p.id}>{p.id === activeProblemId ? '🟢 ' : ''}{p.name}</option>)}
+                </select>
+            )}
+        </h1>
         {view === 'leaderboard' && <span style={{ fontSize: '13px', color: 'var(--muted)' }}>{problemConfig.num_customers} customers · {problemConfig.num_vehicles} vehicles</span>}
       </div>
       {view === 'leaderboard' && <LeaderboardView leaderboard={leaderboard} frozen={frozen} loading={loading} columns={lbColumns} />}
       {view === 'problem' && <ProblemView cfg={problemConfig} problem={problem} />}
-      {view === 'submit' && team && <SubmitView team={team} cfg={problemConfig} problem={problem} onUpdate={updateTeam} />}
+      {view === 'submit' && team && <SubmitView team={team} cfg={activeProblemConfig} problem={activeProblemModel} onUpdate={updateTeam} />}
       {view === 'submit' && !team && <div className="alert alert-warning" style={{ maxWidth: '360px' }}>Please log in first.</div>}
       {view === 'login' && <LoginView onLogin={login} onAdminLogin={adminLogin} />}
-      {view === 'admin' && isAdmin && <AdminView adminToken={adminToken} problemConfig={problemConfig} lbColumns={lbColumns} onProblemSaved={cfg => { setProblemConfig(cfg); setProblem(generateProblem(cfg)); }} onColumnsSaved={setLbColumns} />}
+      {view === 'admin' && isAdmin && <AdminView adminToken={adminToken} activeProblemId={activeProblemId} allProblems={allProblems} problemConfig={activeProblemConfig} lbColumns={lbColumns} onProblemSaved={() => {}} onColumnsSaved={setLbColumns} />}
       {view === 'admin' && !isAdmin && <div className="alert alert-error" style={{ maxWidth: '320px' }}>Admin access required.</div>}
     </main>
   </div>);

@@ -86,9 +86,8 @@ serve(async (req) => {
 
       case "resetAll": {
         await db.from("submissions").delete().neq("id", "00000000-0000-0000-0000-000000000000");
-        await db.from("teams").update({
-          best_score: null, best_routes: null, submission_count: 0, last_submitted_at: null,
-        }).neq("id", "00000000-0000-0000-0000-000000000000");
+        await db.from("problem_leaderboards").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+        await db.from("teams").update({ created_at: new Date().toISOString() }).neq("id", "00000000-0000-0000-0000-000000000000");
         return json({ ok: true });
       }
 
@@ -99,8 +98,22 @@ serve(async (req) => {
       }
 
       case "updateProblemConfig": {
+        // This is used for creating new generated or imported problems.
         const { config } = params;
-        await db.from("settings").upsert({ key: "problem_config", value: JSON.stringify(config) });
+        const name = config.name || `Rand-N${config.num_customers}-K${config.num_vehicles}-S${config.seed || 0}`;
+        const { data: newProblem, error } = await db.from("problems").insert({
+            name,
+            config
+        }).select("id").single();
+        if (error) return json({ ok: false, error: error.message }, 400);
+
+        await db.from("settings").upsert({ key: "active_problem_id", value: newProblem.id });
+        return json({ ok: true, problem_id: newProblem.id });
+      }
+      
+      case "setActiveProblem": {
+        const { problem_id } = params;
+        await db.from("settings").upsert({ key: "active_problem_id", value: problem_id });
         return json({ ok: true });
       }
 

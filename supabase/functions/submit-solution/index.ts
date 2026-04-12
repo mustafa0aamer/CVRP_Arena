@@ -99,9 +99,15 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // ── Load problem config ───────────────────────────────────
-    const { data: cfgRow } = await db.from("settings").select("value").eq("key", "problem_config").single();
-    const cfg: Record<string, unknown> = cfgRow ? JSON.parse(cfgRow.value) : {};
+    // ── Load active problem ───────────────────────────────────
+    const { data: activeIdRow } = await db.from("settings").select("value").eq("key", "active_problem_id").single();
+    if (!activeIdRow) return json({ ok: false, error: "No active problem set" }, 400);
+    const active_problem_id = activeIdRow.value;
+
+    const { data: problem } = await db.from("problems").select("config").eq("id", active_problem_id).single();
+    if (!problem) return json({ ok: false, error: "Failed to load active problem config" }, 500);
+    
+    const cfg = problem.config;
 
     const { depot, customers, allNodes } = buildProblem(cfg);
 
@@ -111,21 +117,25 @@ serve(async (req) => {
 
     const score = scoreRoutes(routes as number[][], allNodes as { x: number; y: number }[], depot);
 
-    // ── Fetch current best ────────────────────────────────────
-    const { data: team } = await db
-      .from("teams")
-      .select("best_score, submission_count")
-      .eq("id", team_id)
-      .single();
+    // ── Fetch current best FOR THIS PROBLEM ───────────────────
+    const { data: teamDetails } = await db.from("teams").select("team_name").eq("id", team_id).single();
+    if (!teamDetails) return json({ ok: false, error: "Team not found" }, 404);
 
-    if (!team) return json({ ok: false, error: "Team not found" }, 404);
+    const { data: teamStats } = await db
+      .from("problem_leaderboards")
+      .select("id, best_score, submission_count")
+      .eq("team_id", team_id)
+      .eq("problem_id", active_problem_id)
+      .maybeSingle();
 
-    const improved = team.best_score == null || score < team.best_score;
-    const newCount = (team.submission_count || 0) + 1;
+    const prev_best = teamStats?.best_score;
+    const improved = prev_best == null || score < prev_best;
+    const newCount = (teamStats?.submission_count || 0) + 1;
 
     // ── Insert submission ─────────────────────────────────────
     await db.from("submissions").insert({
       team_id,
+      problem_id: active_problem_id,
       college_id,
       routes,
       score,
@@ -133,21 +143,29 @@ serve(async (req) => {
       source_code: source_code || null,
     });
 
-    // ── Update team ───────────────────────────────────────────
-    const update: Record<string, unknown> = {
-      submission_count: newCount,
-      last_submitted_at: new Date().toISOString(),
-    };
-    if (improved) { update.best_score = score; update.best_routes = routes; }
+    // ── Update Problem Leaderboard Cache ──────────────────────
+    if (teamStats) {
+      await db.from("problem_leaderboards").update({
+        submission_count: newCount,
+        last_submitted_at: new Date().toISOString(),
+        ...(improved ? { best_score: score, best_routes: routes } : {})
+      }).eq("id", teamStats.id);
+    } else {
+      await db.from("problem_leaderboards").insert({
+        team_id,
+        problem_id: active_problem_id,
+        college_id,
+        team_name: teamDetails.team_name,
+        best_score: score,
+        best_routes: routes,
+        submission_count: newCount
+      });
+    }
 
-    const { data: updatedTeam } = await db
-      .from("teams")
-      .update(update)
-      .eq("id", team_id)
-      .select("id, college_id, team_name, best_score, best_routes, submission_count, last_submitted_at")
-      .single();
+    // (Track global last active for the team optionally)
+    await db.from("teams").update({ created_at: new Date().toISOString() }).eq("id", team_id);
 
-    return json({ ok: true, improved, score, prev: team.best_score, team: updatedTeam });
+    return json({ ok: true, improved, score, prev: prev_best, team: { ...teamDetails, best_score: improved ? score : prev_best } });
   } catch (err) {
     return json({ ok: false, error: String(err) }, 400);
   }
