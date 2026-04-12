@@ -173,12 +173,8 @@ function LoginView({ onLogin, onAdminLogin }) {
   const go = async () => {
     if (!cid || !pass) { setErr('Please fill in both fields'); return; } setBusy(true); setErr('');
     try {
-      if (cid.trim() === 'Dr.Ayman') {
-        const { data, error } = await db.functions.invoke('admin-login', { body: { password: pass } });
-        if (error || !data?.ok) { setErr('Invalid admin password'); setBusy(false); return; }
-        onAdminLogin(data.token); return;
-      }
-      if (cid.trim() === 'Dr.Sally') {
+      const adminUsernames = ['admin', 'dr.ayman', 'dr.sally'];
+      if (adminUsernames.includes(cid.trim().toLowerCase())) {
         const { data, error } = await db.functions.invoke('admin-login', { body: { password: pass } });
         if (error || !data?.ok) { setErr('Invalid admin password'); setBusy(false); return; }
         onAdminLogin(data.token); return;
